@@ -295,7 +295,9 @@ let COACH=false;   // coach-link met geheime code: alles wijzigen behalve koppel
 let EDIT=!LIVE;    // mag wijzigen (admin of coach)
 // coach-code uit de link (?c=...) bewaren op dit toestel en uit de adresbalk halen
 let CODE=null;
-try{ const q=new URLSearchParams(location.search).get("c"); if(q){ localStorage.setItem(CFG.coachKey,q); history.replaceState(history.state,"",location.pathname+location.hash); } CODE=localStorage.getItem(CFG.coachKey); }catch(e){}
+// de code blijft in de adresbalk staan: zo neemt "Zet op beginscherm" op de iPhone hem mee (dat beginscherm-icoon heeft een eigen opslag)
+try{ const q=new URLSearchParams(location.search).get("c"); if(q) localStorage.setItem(CFG.coachKey,q); CODE=q||localStorage.getItem(CFG.coachKey); }catch(e){}
+let CODEFOUT=false;
 async function laad(){
   if(LIVE&&sb){
     try{
@@ -303,7 +305,7 @@ async function laad(){
       if(!r.error&&r.data) r.data.forEach(x=>{ if(KEYS.includes(x.id)&&x.data) S[x.id]=x.data; });
       const s=await sb.auth.getSession();
       if(s.data&&s.data.session){ const q=await sb.rpc("mijn_rol"); ADMIN=q.data==="admin"; }
-      if(!ADMIN&&CODE){ const c=await sb.rpc(CFG.rpc+"_code_ok",{p_code:CODE}); COACH=c.data===true;
+      if(!ADMIN&&CODE){ const c=await sb.rpc(CFG.rpc+"_code_ok",{p_code:CODE}); COACH=c.data===true; CODEFOUT=!c.error&&!COACH;
         if(COACH){ const k=await sb.rpc(CFG.rpc+"_koppels",{p_code:CODE}); if(!k.error&&Array.isArray(k.data)) S.koppels=k.data; } }
       EDIT=ADMIN||COACH;
     }catch(e){}
@@ -635,7 +637,7 @@ function renderNav(){
   $("nav").innerHTML=TABS.map(([k,l])=>`<button class="${TAB===k?"on":""}" data-tab="${k}">${ICON[k]}${l}</button>`).join("");
 }
 function renderBanner(){
-  $("banner").innerHTML=LIVE?(ADMIN?"":COACH?"":`<div class="banner">Alleen lezen. <a href="/?next=${encodeURIComponent(location.pathname)}" style="color:inherit">Inloggen als beheerder</a> om te wijzigen.</div>`)
+  $("banner").innerHTML=LIVE?(ADMIN?"":COACH?"":(CODEFOUT?`<div class="banner">Deze coach-link klopt niet (meer). Vraag de beheerder om de juiste link. Je kunt nu alleen lezen.</div>`:`<div class="banner">Alleen lezen. <a href="/?next=${encodeURIComponent(location.pathname)}" style="color:inherit">Inloggen als beheerder</a> om te wijzigen.</div>`))
     :`<div class="banner"><b>Voorbeeld.</b> Wijzigingen blijven alleen in deze browser; er is nog niets in Supabase.</div>`;
 }
 function render(){
