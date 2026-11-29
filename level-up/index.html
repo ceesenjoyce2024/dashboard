@@ -693,7 +693,7 @@ function maakPlan(){
 }
 let PLAN={};
 function herbereken(){ bouw();
-  if(LIVE&&!EDIT&&S.plan&&S.plan.w){ PLAN={}; RW.forEach(m=>{ const f=S.plan.w[m.id]; if(f) PLAN[m.id]={...f,vast:!!S.opstellingen[m.id],gespeeld:!!S.uitslagen[m.id]}; });
+  if(LIVE&&!EDIT&&!COACH&&S.plan&&S.plan.w){ PLAN={}; RW.forEach(m=>{ const f=S.plan.w[m.id]; if(f) PLAN[m.id]={...f,vast:!!S.opstellingen[m.id],gespeeld:!!S.uitslagen[m.id]}; });
     if(RW.every(m=>PLAN[m.id])) return; }
   PLAN=maakPlan(); }
 
@@ -1235,7 +1235,7 @@ function startLive(){
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") haalOpnieuw(); });
 }
 (async()=>{ await laad(); herbereken(); leesHash(); render(); startLive();
-  if(LIVE&&EDIT){ const nu=JSON.stringify(planFoto()); if(nu!==JSON.stringify(S.plan||{})) bewaar("__stil"); } })();
+  if(LIVE&&(EDIT||COACH)){ const nu=JSON.stringify(planFoto()); if(nu!==JSON.stringify(S.plan||{})) bewaar("__stil"); } })();
 </script>
 </body>
 </html>
