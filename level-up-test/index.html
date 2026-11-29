@@ -224,6 +224,10 @@ ol.poule li.me{color:var(--or2);font-weight:800}
 .warn.bl{background:#fde6d8;color:#8a3d06;border:1px solid #f6c3a5}
 .btn.bles{background:#fff;color:var(--or2);box-shadow:inset 0 0 0 2px var(--or)}
 .opts button small{margin-left:8px}
+.ververs{margin-left:auto;flex:none;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ververs:active{background:rgba(255,255,255,.3)}
+.ververs.draait svg{animation:vdraai .8s linear infinite}
+@keyframes vdraai{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -231,6 +235,7 @@ ol.poule li.me{color:var(--or2);font-weight:800}
   <header class="top">
     <div class="crest" id="cfgCrest"></div>
     <div class="ttl"><b id="cfgTitel"></b><span id="cfgSub"></span></div>
+    <button class="ververs" id="ververs" aria-label="Verversen" title="Verversen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
   </header>
   <div class="comp"><span class="klasse" id="cfgKlasse"></span><span class="poule" id="cfgPoule"></span></div>
   <div id="banner"></div>
@@ -1205,8 +1210,8 @@ window.addEventListener("popstate",toon);
 const sig=()=>JSON.stringify(KEYS.map(k=>S[k]));
 let LIVE_WACHT=false, liveTimer=null;
 const bezig=()=>!!$("sheet").innerHTML||!!RUIL||!!ARM||(document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName));
-async function haalOpnieuw(){
-  if(bezig()){ LIVE_WACHT=true; clearTimeout(liveTimer); liveTimer=setTimeout(haalOpnieuw,1500); return; }
+async function haalOpnieuw(hand){
+  if(!hand&&bezig()){ LIVE_WACHT=true; clearTimeout(liveTimer); liveTimer=setTimeout(haalOpnieuw,1500); return; }
   LIVE_WACHT=false;
   try{
     const voor=sig();
@@ -1214,11 +1219,13 @@ async function haalOpnieuw(){
     r.data.forEach(x=>{ if(KEYS.includes(x.id)&&x.data) S[x.id]=x.data; });
     if(COACH){ const k=await sb.rpc(CFG.rpc+"_koppels",{p_code:CODE}); if(!k.error&&Array.isArray(k.data)) S.koppels=k.data; }
     S.instellingen={form:CFG.standaard.form,maSamen:true,blok:[...CFG.standaard.blok],perWed:{},wedWijz:{},...S.instellingen};
-    if(sig()===voor) return;                       // eigen wijziging of niets nieuws
-    if(bezig()){ LIVE_WACHT=true; liveTimer=setTimeout(haalOpnieuw,1500); return; }
+    if(sig()===voor){ if(hand) toast("Al actueel"); return; }   // eigen wijziging of niets nieuws
+    if(!hand&&bezig()){ LIVE_WACHT=true; liveTimer=setTimeout(haalOpnieuw,1500); return; }
     herbereken(); render(); toast("Bijgewerkt");
   }catch(e){}
 }
+document.addEventListener("click",async e=>{ const b=e.target.closest("#ververs"); if(!b||b.classList.contains("draait")) return;
+  b.classList.add("draait"); try{ if(LIVE&&sb) await haalOpnieuw(true); else location.reload(); } finally{ setTimeout(()=>b.classList.remove("draait"),400); } });
 function startLive(){
   if(!LIVE||!sb) return;
   try{ sb.channel(CFG.kanaal).on("postgres_changes",{event:"*",schema:"public",table:TABEL},()=>{ clearTimeout(liveTimer); liveTimer=setTimeout(haalOpnieuw,600); }).subscribe(); }catch(e){}
