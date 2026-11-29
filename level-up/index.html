@@ -375,7 +375,9 @@ let COACH=false;   // coach-link met geheime code: alles wijzigen behalve koppel
 let EDIT=!LIVE;    // mag wijzigen (admin of coach)
 // coach-code uit de link (?c=...) bewaren op dit toestel en uit de adresbalk halen
 let CODE=null;
-try{ const q=new URLSearchParams(location.search).get("c"); if(q) localStorage.setItem(CFG.coachKey,q); /* code in de adresbalk laten staan: een beginscherm-icoon neemt hem dan mee */ CODE=localStorage.getItem(CFG.coachKey); }catch(e){}
+try{ const q=new URLSearchParams(location.search).get("c"); if(q) localStorage.setItem(CFG.coachKey,q); /* code in de adresbalk laten staan: een beginscherm-icoon neemt hem dan mee */ CODE=localStorage.getItem(CFG.coachKey);
+  /* code altijd in het adres zetten, zodat "Zet op beginscherm" hem meeneemt */
+  if(CODE&&!q) history.replaceState(history.state,"",location.pathname+"?c="+encodeURIComponent(CODE)+location.hash); }catch(e){}
 async function laad(){
   if(LIVE&&sb){
     try{
