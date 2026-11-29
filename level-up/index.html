@@ -972,7 +972,7 @@ function viewWedstrijd(id){
   const team=p[TEAMSEL];
   const tok=(sid,s,i)=>{ if(!sid) return `<span class="tok ${TEAMSEL}" style="left:${s.x}%;top:${s.y}%"><i>?</i><b>leeg</b></span>`;
     const sel=RUIL&&RUIL.t===TEAMSEL&&RUIL.i===i;
-    return `<button class="tok ${TEAMSEL}${sel?" sel":""}" style="left:${s.x}%;top:${s.y}%" data-act="ruil" data-t="${TEAMSEL}" data-i="${i}" ${EDIT?"":"disabled"}><i>${s.l}</i><b>${esc(naam(sid))}</b>${p.dubbel&&p.dubbel.includes(sid)?'<span class="d">speelt dubbel</span>':""}${p.flex&&p.flex.includes(sid)?'<span class="d">andere linie</span>':""}${ADMIN&&moetGezet(sid,m)?'<span class="d">★ moet spelen</span>':""}</button>`;};
+    return `<button class="tok ${TEAMSEL}${sel?" sel":""}" style="left:${s.x}%;top:${s.y}%" data-act="ruil" data-t="${TEAMSEL}" data-i="${i}" ${(EDIT||COACH)?"":"disabled"}><i>${s.l}</i><b>${esc(naam(sid))}</b>${p.dubbel&&p.dubbel.includes(sid)?'<span class="d">speelt dubbel</span>':""}${p.flex&&p.flex.includes(sid)?'<span class="d">andere linie</span>':""}${ADMIN&&moetGezet(sid,m)?'<span class="d">★ moet spelen</span>':""}</button>`;};
   const b=S.instellingen.blok, eind=b.map((_,i)=>b.slice(0,i+1).reduce((x,y)=>x+(+y),0));
   const seq=(volg)=>`<div class="seq">${volg.map((t,i)=>`<div class="s${t}" style="flex:${b[i]}">Team ${t}<small>${i?eind[i-1]:0}'–${eind[i]}'</small></div>`).join("")}</div>`;
   let h=`<button class="back" data-act="terug"><b>‹</b>Terug</button>
@@ -994,7 +994,7 @@ function viewWedstrijd(id){
   const ander=TEAMSEL==="t1"?"t2":"t1";
   const gebl=(p.inval||[]).map(x=>x.wie);
   (p.inval||[]).forEach(x=>{ h+=`<div class="warn bl">${ICO} <b>${esc(naam(x.wie))}</b> geblesseerd${x.door?` — <b>${esc(naam(x.door))}</b> (reserve) valt in.`:". Geen reserve meer: plek blijft leeg."}</div>`; });
-  h+=`<div class="sec">Tribune</div><div class="card"><div class="chips">${p.tr.length?p.tr.map(x=>gebl.includes(x)?`<span class="chip weg">${ICO} ${esc(naam(x))} · geblesseerd</span>`:`<button class="chip${x===p.res?" res":""}" data-act="trib" data-v="${x}" ${RUIL||EDIT?"":"disabled"}>${x===p.res?ICO+" ":""}${esc(naam(x))}${x===p.res?" · reserve":""}</button>`).join(""):'<span class="muted">Niemand</span>'}
+  h+=`<div class="sec">Tribune</div><div class="card"><div class="chips">${p.tr.length?p.tr.map(x=>gebl.includes(x)?`<span class="chip weg">${ICO} ${esc(naam(x))} · geblesseerd</span>`:`<button class="chip${x===p.res?" res":""}" data-act="trib" data-v="${x}" ${RUIL||EDIT||COACH?"":"disabled"}>${x===p.res?ICO+" ":""}${esc(naam(x))}${x===p.res?" · reserve":""}</button>`).join(""):'<span class="muted">Niemand</span>'}
     ${weg.map(x=>`<span class="chip weg">${esc(naam(x))} · afwezig</span>`).join("")}</div>
     ${p.tr.length?`<p class="muted" style="margin:0 12px 10px">${p.res?`<b style="color:var(--tx)">${esc(naam(p.res))}</b> is reserve en valt in bij een blessure.`:""}${EDIT&&!RUIL?` Tik op een andere tribune${WD.sp} om ${WD.haar} reserve te maken.`:""}</p>`:""}</div>`;
   if(RUIL) h+=`<div class="sec">Of ruil met team ${ander==="t1"?1:2}</div><div class="card"><div class="chips">${p[ander].filter(Boolean).map((x,i)=>`<button class="chip" data-act="ruilmet" data-v="${ander}:${p[ander].indexOf(x)}">${esc(naam(x))} · ${F.slots[p[ander].indexOf(x)].l}</button>`).join("")}</div></div>`;
@@ -1003,7 +1003,7 @@ function viewWedstrijd(id){
     ${HELFTEN===1?`<div class="hl">${DUUR} minuten</div>${seq(volgorde(1,m))}`:`<div class="hl">1e helft</div>${seq(volgorde(1))}
     <div class="hl">2e helft</div>${seq(volgorde(2))}`}
     <p class="muted" style="margin:10px 0 0">Team 1: ${verdFirst(p.t1).map(x=>`<button class="lnk" data-act="sp" data-p="${x}">${esc(naam(x))}</button>`).join(", ")}<br>Team 2: ${verdFirst(p.t2).map(x=>`<button class="lnk" data-act="sp" data-p="${x}">${esc(naam(x))}</button>`).join(", ")}</p></div>`;
-  if(EDIT) h+=`<p class="muted" style="margin:10px 4px">${u?`Klopt de opstelling niet met wie er echt gespeeld heeft? Tik op een ${WD.sp} om te corrigeren; de speeltijd en de wedstrijden erna worden aangepast.`:`Tik op een ${WD.sp} in het veld om te ruilen. Die wedstrijd wordt daarna vastgezet; de wedstrijden erna worden opnieuw verdeeld.`}</p>`;
+  if(EDIT||COACH) h+=`<p class="muted" style="margin:10px 4px">${u?`Klopt de opstelling niet met wie er echt gespeeld heeft? Tik op een ${WD.sp} om te corrigeren; de speeltijd en de wedstrijden erna worden aangepast.`:`Tik op een ${WD.sp} in het veld om te ruilen. Die wedstrijd wordt daarna vastgezet; de wedstrijden erna worden opnieuw verdeeld.`}</p>`;
   return h;
 }
 
@@ -1079,7 +1079,7 @@ document.addEventListener("click",async e=>{
       if([...v.t1,...v.t2,...v.tr].includes(p)&&!aanwezig(p,m)) delete S.opstellingen[m.id]; });
     await wijzig(["beschikbaarheid","opstellingen"]);
   }
-  else if(a==="ruil"){
+  else if(a==="ruil"){ if(!(EDIT||COACH)) return;
     const t=d.t,i=+d.i;
     if(RUIL&&RUIL.t===t&&RUIL.i===i){ RUIL=null; render(); return; }
     if(RUIL){ await doeRuil(`${t}:${i}`); return; }
