@@ -893,12 +893,12 @@ function viewWedstrijd(id){
 function sheetScore(id){
   const m=WED.find(x=>x.id===id), u=S.uitslagen[id]||["",""];
   $("sheet").innerHTML=`<div class="sheet" data-act="sluit"><div>
-    <h3>Wedstrijd</h3><div class="muted">${tnaam(m.h)} – ${tnaam(m.a)}</div>
-    <div class="flex" style="flex-wrap:nowrap;margin-top:12px"><div style="flex:1.4"><label class="f" style="margin-top:0">Datum</label><input class="in" id="wD" type="date" value="${m.datum}"></div><div style="flex:1"><label class="f" style="margin-top:0">Tijd</label><input class="in" id="wT" type="time" value="${m.t}"></div></div>
+    <div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1;min-width:0"><h3>Wedstrijd</h3><div class="muted">${tnaam(m.h)} – ${tnaam(m.a)}</div></div>
+      <button class="btn sec2 sm" data-act="afgelast" data-id="${id}" style="flex:none;line-height:1.2;text-align:center;padding:8px 14px;${m.afgelast?"":"background:#7a1f1f;color:#fff"}">${m.afgelast?"Niet meer<br>afgelast":"Wedstrijd<br>afgelast"}</button></div>
+    <div class="flex" style="flex-wrap:nowrap;margin-top:12px"><div style="flex:1.4;min-width:0"><label class="f" style="margin-top:0">Datum</label><input class="in" id="wD" type="date" value="${m.datum}"></div><div style="flex:1;min-width:0"><label class="f" style="margin-top:0">Tijd</label><input class="in" id="wT" type="time" value="${m.t}"></div></div>
     ${m.verplaatst?`<p class="muted" style="margin:6px 0 0">Origineel: ${fdat(m.orgDatum,1)} · ${m.orgT} · <button class="chip" data-act="wedorg" data-id="${id}">Herstel origineel</button></p>`:""}
     <label class="f">Uitslag</label>
     <div class="scorein"><span class="h">${tnaam(m.h)}</span><input class="in" id="sH" type="number" min="0" inputmode="numeric" value="${u[0]}"><span>–</span><input class="in" id="sA" type="number" min="0" inputmode="numeric" value="${u[1]}"><span class="a">${tnaam(m.a)}</span></div>
-    <div class="flex" style="margin-bottom:10px"><button class="btn sec2 sm" data-act="afgelast" data-id="${id}" style="${m.afgelast?"":"background:#7a1f1f;color:#fff"}">${m.afgelast?"Niet meer afgelast":"Wedstrijd afgelast"}</button></div>
     <div class="flex"><button class="btn" data-act="scoreok" data-id="${id}">Opslaan</button>${S.uitslagen[id]?`<button class="btn sec2" data-act="scorewis" data-id="${id}">Uitslag wissen</button>`:""}<button class="btn sec2" data-act="sluit">Annuleren</button></div>
     ${(m.h===WIJ||m.a===WIJ)?'<p class="muted">Met een uitslag telt deze wedstrijd als gespeeld en ligt de opstelling vast.</p>':""}
   </div></div>`;
