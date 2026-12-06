@@ -131,6 +131,7 @@ table.st tr.me td{color:var(--or2);font-weight:700}
 .crrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-top:1px solid var(--line)}
 .crrow span{font-size:14px;line-height:1.25}.crrow b{font-size:15px;white-space:nowrap}
 .crsel{width:auto;max-width:48%;flex:none;padding:7px 8px}
+.afg{display:inline-block;background:#8a2a2a;color:#fff;font-size:13px;font-weight:700;padding:4px 9px;border-radius:9px}
 .chip.kz{background:rgba(143,198,238,.15);color:var(--lb)}.chip.kh{background:var(--or);color:#fff}.chip.kl{background:var(--card2);color:var(--mut)}
 .chip.res{background:rgba(255,107,26,.18);color:var(--or2);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--or)}
 .chip.weg{color:var(--bad);background:rgba(255,92,92,.12)}
@@ -262,7 +263,8 @@ function bouw(){
     return {...b,datum,t,dag:datum,verplaatst:datum!==b.orgDatum||t!==b.orgT}; })
     .sort((x,y)=>(x.datum+x.t).localeCompare(y.datum+y.t));
   DAGLIJST=[...new Set(WED.map(m=>m.datum))];
-  RW=WED.filter(m=>m.h===WIJ||m.a===WIJ);
+  WED.forEach(m=>m.afgelast=!!((S.instellingen&&S.instellingen.afgelast)||{})[m.id]);
+  RW=WED.filter(m=>(m.h===WIJ||m.a===WIJ)&&!m.afgelast);   // afgelaste wedstrijden tellen nergens mee
   RW.forEach((m,i)=>{m.nr=i+1; m.ihDag=RW.filter(x=>x.dag===m.dag).indexOf(m);});
   RDAGEN=[...new Set(RW.map(m=>m.dag))];
 }
@@ -668,10 +670,10 @@ function viewProgramma(){
     h+=`<h2 class="day">${fdat(dt,1)}${wij?"":"<small>Rosmalen vrij</small>"}</h2>`;
     if(!ms.length){ h+=`<div class="card pad muted">Geen wedstrijd voor Rosmalen.</div>`; return; }
     h+=`<div class="card">`+ms.map(m=>{
-      const u=S.uitslagen[m.id], wij=m.h===WIJ||m.a===WIJ;
-      return `<button class="row${wij?" ros":""}" data-act="${wij?"open":"score"}" data-id="${m.id}">
+      const u=m.afgelast?null:S.uitslagen[m.id], wij=m.h===WIJ||m.a===WIJ;
+      return `<button class="row${wij?" ros":""}" data-act="${wij&&!m.afgelast?"open":"score"}" data-id="${m.id}">
         <span class="h${m.h===WIJ?" me":""}">${TEAMS[m.h].n}</span>${badge(m.h)}
-        <span class="t${u?" score":""}">${u?`${u[0]} – ${u[1]}`:m.t}${m.verplaatst&&!u?'<small style="display:block;font-size:10px;font-weight:600;color:#ffc95a">gewijzigd</small>':""}</span>
+        <span class="t${u?" score":""}">${m.afgelast?'<span class="afg">Afgelast</span>':u?`${u[0]} – ${u[1]}`:m.t}${m.verplaatst&&!u?'<small style="display:block;font-size:10px;font-weight:600;color:#ffc95a">gewijzigd</small>':""}</span>
         ${badge(m.a)}<span class="a${m.a===WIJ?" me":""}">${TEAMS[m.a].n}</span><span class="chev">›</span></button>`;
     }).join("")+`</div>`;
   });
@@ -681,7 +683,7 @@ function viewProgramma(){
 /* ---------- Stand ---------- */
 function stand(){
   const s={}; Object.keys(TEAMS).forEach(k=>s[k]={k,gs:0,pt:0,v:0,t:0});
-  WED.forEach(m=>{ const u=S.uitslagen[m.id]; if(!u) return; const[a,b]=u.map(Number);
+  WED.forEach(m=>{ const u=S.uitslagen[m.id]; if(!u||m.afgelast) return; const[a,b]=u.map(Number);
     const H=s[m.h],A=s[m.a]; H.gs++;A.gs++; H.v+=a;H.t+=b;A.v+=b;A.t+=a;
     if(a>b)H.pt+=3; else if(b>a)A.pt+=3; else {H.pt++;A.pt++;} });
   return Object.values(s).sort((x,y)=>y.pt-x.pt||(y.v-y.t)-(x.v-x.t)||y.v-x.v||TEAMS[x.k].n.localeCompare(TEAMS[y.k].n));
@@ -835,6 +837,7 @@ function cornerHTML(m,t){
     return `<div class="card" style="margin-bottom:10px"><div class="sw" style="padding-bottom:6px"><b>${CORNER[soort].naam}</b></div>${CORNER[soort].rollen.map((r,i)=>`<div class="crrow"><span>${r}</span>${EDIT?`<select class="in crsel" data-act="corner" data-w="${m.id}" data-t="${t}" data-s="${soort}" data-i="${i}"><option value="" ${L[i]?"":"selected"}>— kies —</option>${team.map(x=>`<option value="${x}" ${x===L[i]?"selected":""}>${esc(naam(x))}</option>`).join("")}</select>`:`<b>${L[i]?esc(naam(L[i])):"–"}</b>`}</div>`).join("")}</div>`; }).join("");
 }
 function viewWedstrijd(id){
+  if(!PLAN[id]||!RW.some(x=>x.id===id)){ OPEN=null; return viewProgramma(); }
   const m=RW.find(x=>x.id===id), p=PLAN[id], u=S.uitslagen[id], F=FORM[p.form];
   const thuis=m.h===WIJ, vast=keeper(), kp=keeperVoor(m);
   const kpWeg=vast&&!aanwezig(vast.id,m);
@@ -885,6 +888,7 @@ function sheetScore(id){
     ${m.verplaatst?`<p class="muted" style="margin:6px 0 0">Origineel: ${fdat(m.orgDatum,1)} · ${m.orgT} · <button class="chip" data-act="wedorg" data-id="${id}">Herstel origineel</button></p>`:""}
     <label class="f">Uitslag</label>
     <div class="scorein"><span class="h">${tnaam(m.h)}</span><input class="in" id="sH" type="number" min="0" inputmode="numeric" value="${u[0]}"><span>–</span><input class="in" id="sA" type="number" min="0" inputmode="numeric" value="${u[1]}"><span class="a">${tnaam(m.a)}</span></div>
+    <div class="flex" style="margin-bottom:10px"><button class="btn sec2 sm" data-act="afgelast" data-id="${id}" style="${m.afgelast?"":"background:#7a1f1f;color:#fff"}">${m.afgelast?"Niet meer afgelast":"Wedstrijd afgelast"}</button></div>
     <div class="flex"><button class="btn" data-act="scoreok" data-id="${id}">Opslaan</button>${S.uitslagen[id]?`<button class="btn sec2" data-act="scorewis" data-id="${id}">Uitslag wissen</button>`:""}<button class="btn sec2" data-act="sluit">Annuleren</button></div>
     ${(m.h===WIJ||m.a===WIJ)?'<p class="muted">Met een uitslag telt deze wedstrijd als gespeeld en ligt de opstelling vast.</p>':""}
   </div></div>`;
@@ -920,6 +924,10 @@ document.addEventListener("click",async e=>{
     $("sheet").innerHTML=""; await wijzig(keys);
   }
   else if(a==="wedorg"){ delete (S.instellingen.wedWijz||{})[d.id]; $("sheet").innerHTML=""; await wijzig(["instellingen"]); }
+  else if(a==="afgelast"){ if(!EDIT) return; const A=S.instellingen.afgelast=S.instellingen.afgelast||{};
+    if(A[d.id]) delete A[d.id]; else A[d.id]=true; const nu=!!A[d.id];
+    $("sheet").innerHTML=""; if(nu&&OPEN===d.id){ OPEN=null; RUIL=null; TAB="programma"; history.replaceState({d:0},"","#programma"); }
+    await wijzig(["instellingen"],()=>nu?"Wedstrijd afgelast":"Wedstrijd telt weer mee"); }
   else if(a==="scorewis"){ delete S.uitslagen[d.id]; $("sheet").innerHTML=""; await wijzig(["uitslagen"]); }
   else if(a==="besch"){
     const p=d.p, dag=d.d, inv=isInv(p), std=inv?"nee":"ja", cur=(S.beschikbaarheid[p]||{})[dag]||std;
