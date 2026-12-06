@@ -51,10 +51,14 @@ nav.bot div{display:flex;background:var(--card);border-radius:999px;padding:5px;
 nav.bot button{flex:1;border:0;background:none;border-radius:999px;padding:7px 2px 6px;font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.bot button svg{width:21px;height:21px}
 nav.bot button.on{background:var(--card2);color:var(--or2)}
-table.st{width:100%;border-collapse:collapse;font-size:14px}
+table.st{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+table.st th:nth-child(1){width:26px}table.st th:nth-child(n+3){width:32px}table.st th:nth-child(7){width:40px}
 table.st th{color:var(--mut);font-weight:600;text-align:center;padding:10px 4px;font-size:13px}
 table.st td{padding:11px 4px;text-align:center;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
-table.st td.tn{text-align:left;display:flex;align-items:center;gap:9px}
+table.st td.tn{text-align:left}
+table.st td.tn .tnw{display:flex;align-items:center;gap:9px;min-width:0}
+table.st td.tn .tnw span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.st td.tn .badge{flex:none}
 table.st th:nth-child(2){text-align:left}
 table.st tr.me td{color:var(--or2);font-weight:700}
 .muted{color:var(--mut);font-size:13px}
@@ -693,7 +697,7 @@ function stand(){
 function viewStand(){
   const r=stand(), n=Object.keys(S.uitslagen).length;
   return `<div class="sec">Stand · Poule B</div><div class="card"><table class="st"><thead><tr><th>#</th><th>Team</th><th>GS</th><th>PT</th><th>V</th><th>T</th><th>DS</th></tr></thead><tbody>${
-    r.map((x,i)=>`<tr class="${x.k===WIJ?"me":""}"><td>${i+1}</td><td class="tn">${badge(x.k)}${tnaam(x.k)}</td><td>${x.gs}</td><td>${x.pt}</td><td>${x.v}</td><td>${x.t}</td><td>${x.v-x.t>0?"+":""}${x.v-x.t}</td></tr>`).join("")
+    r.map((x,i)=>`<tr class="${x.k===WIJ?"me":""}"><td>${i+1}</td><td class="tn"><div class="tnw">${badge(x.k)}<span>${TEAMS[x.k].n}</span></div></td><td>${x.gs}</td><td>${x.pt}</td><td>${x.v}</td><td>${x.t}</td><td>${x.v-x.t>0?"+":""}${x.v-x.t}</td></tr>`).join("")
   }</tbody></table></div><p class="muted" style="margin:10px 4px">${n} van ${WED.length} uitslagen ingevuld. GS gespeeld · PT punten (3/1/0) · V voor · T tegen · DS doelsaldo.${EDIT?" Tik in het programma op een wedstrijd om de uitslag in te vullen.":""}</p>`;
 }
 
