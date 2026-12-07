@@ -324,7 +324,7 @@ function renderLijst(){
       <div class="card">${Object.keys(dagen).sort().map(d=>{const dt=pd(d);return `<div class="dg${d===t?" vd":""}">
         <div class="dn"><b>${dt.getDate()}</b><span>${DAG[dt.getDay()].slice(0,2)} ${MND[dt.getMonth()]}</span></div>
         <div>${groepeer(dagen[d]).map(x=>x.sp?(i=>`<div class="it sp">
-          <div class="tm">${esc(i.eerste.verz||i.eerste.s)}${i.eerste.verz?"<small>vertrek</small>":""}</div>
+          <div class="tm">${i.eerste.verz?esc(i.eerste.verz)+"<small>vertrek</small>":""}</div>
           <div>${spLabels(i)}<div class="ti">${esc(i.titel)}</div>
             <div class="sub">${[spTijd(i),spPlek(i)].filter(Boolean).join("<br>")}</div>
             ${spRijen(x)}</div>
