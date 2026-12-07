@@ -245,12 +245,12 @@ function plekRegel(x){
 /* Zaalspeeldag: twee wedstrijden in dezelfde hal. Vertrek en aanwezig gelden voor de eerste; bij de tweede zijn we er al. */
 const zaalVervolg=x=>x.zaal&&x.type==="wedstrijd"&&ITEMS.some(y=>y!==x&&y.zaal&&y.type==="wedstrijd"&&!y.afgelast&&y.d===x.d&&y.s<x.s);
 /* uitwedstrijden (en zaalspeeldagen): standaard vertrek vanaf de carpool Zandverstuiving, tenzij anders ingevuld */
-const carpool=x=>x.verzPlek?"bij "+esc(x.verzPlek):"op de carpool Zandverstuiving";
+const carpool=x=>x.verzPlek?esc(x.verzPlek):"carpool Zandverstuiving";
 function tijdRegel(x){
   if(zaalVervolg(x)) return "";
   const v=verzamel(x), r=[];
   const uitVeld=x.type==="wedstrijd"&&x.hv==="uit"&&!x.zaal;
-  if(uitVeld) r.push(v?`Vertrek <b>${esc(v.t)}</b> ${carpool(x)}`:`Vertrektijd volgt ${carpool(x)}`);
+  if(uitVeld) r.push(v?`Vertrek <b>${esc(v.t)} uur</b> ${carpool(x)}`:`Vertrektijd volgt · ${carpool(x)}`);
   else if(v) r.push(`Verzamelen <b>${esc(v.t)}</b>${v.p?" bij "+esc(v.p):""}`);
   else if(x.type==="wedstrijd") r.push(`Vertrektijd volgt`);
   /* uit op het veld: iedereen is er al bij vertrek, dus geen aparte aanwezigheidstijd */
@@ -275,7 +275,7 @@ function spInfo(g){
 }
 function spPlek(i){ const a=i.adres?`<a href="${esc(kaart(i.adres))}" target="_blank" rel="noopener">${esc(i.adres)}</a>`:""; return [i.loc?esc(i.loc):"",a].filter(Boolean).join(" · "); }
 /* zaalspeeldag: de vertrektijd van de eerste wedstrijd is de tijd die telt */
-function spTijd(i){ return i.eerste.verz?`Vertrek ${carpool(i.eerste)}`:`Vertrektijd volgt ${carpool(i.eerste)}`; }
+function spTijd(i){ return i.eerste.verz?`Vertrek <b>${esc(i.eerste.verz)} uur</b> ${carpool(i.eerste)}`:`Vertrektijd volgt · ${carpool(i.eerste)}`; }
 function spLabels(i){ return `<div class="lbs"><span class="lb z">Zaal</span>${i.tenue?`<span class="lb ten">${i.tenue==="uit"?"UIT tenue":"THUIS tenue"}</span>`:""}</div>`; }
 function spRijen(g){ return g.l.map(y=>`<${ADMIN?`button type="button" class="wr ed${y.afgelast?" af":""}" data-id="${esc(y.id)}"`:`div class="wr${y.afgelast?" af":""}"`}><b>${esc(y.s)}</b><span>${esc(y.titel)}${y.afgelast?"<small>Afgelast</small>":y.note?`<small>${esc(y.note)}</small>`:""}</span></${ADMIN?"button":"div"}>`).join(""); }
 const sorteer=a=>a.slice().sort((p,q)=>(p.d+p.s).localeCompare(q.d+q.s));
