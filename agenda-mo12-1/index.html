@@ -271,7 +271,8 @@ function spInfo(g){
   return {eerste,nr,adres,loc,tenue,titel:`Speeldag${nr?" "+nr:""} (zaal)`};
 }
 function spPlek(i){ const a=i.adres?`<a href="${esc(kaart(i.adres))}" target="_blank" rel="noopener">${esc(i.adres)}</a>`:""; return [i.loc?esc(i.loc):"",a].filter(Boolean).join(" · "); }
-function spTijd(i){ const r=[]; if(i.eerste.verz) r.push(`Vertrek <b>${esc(i.eerste.verz)}</b>${i.eerste.verzPlek?" bij "+esc(i.eerste.verzPlek):""}`); return r.join(" · "); }
+/* zaalspeeldag: de vertrektijd van de eerste wedstrijd is de tijd die telt */
+function spTijd(i){ return i.eerste.verz?(i.eerste.verzPlek?`Vertrek bij ${esc(i.eerste.verzPlek)}`:""):"Vertrektijd volgt"; }
 function spLabels(i){ return `<div class="lbs"><span class="lb z">Zaal</span>${i.tenue?`<span class="lb ten">${i.tenue==="uit"?"UIT tenue":"THUIS tenue"}</span>`:""}</div>`; }
 function spRijen(g){ return g.l.map(y=>`<${ADMIN?`button type="button" class="wr ed${y.afgelast?" af":""}" data-id="${esc(y.id)}"`:`div class="wr${y.afgelast?" af":""}"`}><b>${esc(y.s)}</b><span>${esc(y.titel)}${y.afgelast?"<small>Afgelast</small>":y.note?`<small>${esc(y.note)}</small>`:""}</span></${ADMIN?"button":"div"}>`).join(""); }
 const sorteer=a=>a.slice().sort((p,q)=>(p.d+p.s).localeCompare(q.d+q.s));
@@ -284,7 +285,7 @@ function dagKaart(d,naam){
   if(!l.length) return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}<div class="vrij">Vrij</div><p>Geen training en geen wedstrijd.</p></div>`;
   return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}${groepeer(l).map(x=>x.sp?(i=>`<div class="hit sp">
     ${spLabels(i)}
-    <div class="tijd" style="margin-top:8px">${esc(i.eerste.aanw||i.eerste.s)} <small>${i.eerste.aanw?"aanwezig in de hal":""}</small></div>
+    <div class="tijd" style="margin-top:8px">${esc(i.eerste.verz||i.eerste.s)} <small>${i.eerste.verz?"vertrek":""}</small></div>
     <div class="wat">${esc(i.titel)}</div>
     <div class="info">${[spTijd(i),spPlek(i)].filter(Boolean).join("<br>")}</div>
     ${spRijen(x)}
@@ -323,7 +324,7 @@ function renderLijst(){
       <div class="card">${Object.keys(dagen).sort().map(d=>{const dt=pd(d);return `<div class="dg${d===t?" vd":""}">
         <div class="dn"><b>${dt.getDate()}</b><span>${DAG[dt.getDay()].slice(0,2)} ${MND[dt.getMonth()]}</span></div>
         <div>${groepeer(dagen[d]).map(x=>x.sp?(i=>`<div class="it sp">
-          <div class="tm">${esc(i.eerste.aanw||i.eerste.s)}${i.eerste.aanw?"<small>aanwezig</small>":""}</div>
+          <div class="tm">${esc(i.eerste.verz||i.eerste.s)}${i.eerste.verz?"<small>vertrek</small>":""}</div>
           <div>${spLabels(i)}<div class="ti">${esc(i.titel)}</div>
             <div class="sub">${[spTijd(i),spPlek(i)].filter(Boolean).join("<br>")}</div>
             ${spRijen(x)}</div>
