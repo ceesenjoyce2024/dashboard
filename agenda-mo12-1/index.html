@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1a2b">
+<title>Agenda MO12-1</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/admin-terug.js?v=1" data-plek="header.top" defer></script>
+<style>
+/* Agenda MO12-1 — zelfde huisstijl als de zaalcompetitie-app: navy, oranje accent.
+   Bovenaan het antwoord op "hebben we vandaag/morgen iets?", daaronder alles per week. */
+:root{
+  --bg:#0d1a2b; --card:#15253b; --card2:#1c304b; --line:#253d5e;
+  --tx:#eef3f9; --mut:#9db0c8; --or:#ff6b1a; --or2:#ff8a47; --lb:#8fc6ee; --navy:#0b2341;
+  --ok:#3ccf7a; --bad:#ff5c5c; --zaal:#b99cff;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--lb)}
+.wrap{max-width:620px;margin:0 auto;padding:0 14px calc(96px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header.top{position:sticky;top:0;z-index:6;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 0 10px;display:flex;align-items:center;gap:12px}
+.crest{width:44px;height:44px;border-radius:50%;background:var(--navy);border:3px solid var(--or);display:grid;place-items:center;font-weight:800;font-size:11.5px;color:var(--lb);flex:none;letter-spacing:-.3px}
+.ttl b{display:block;font-size:19px;line-height:1.15}.ttl span{font-size:13px;color:var(--mut)}
+
+/* ---------- Vandaag / morgen ---------- */
+.nu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 4px}
+@media(max-width:560px){.nu{grid-template-columns:minmax(0,1fr)}}
+.dag{background:var(--card);border-radius:20px;padding:14px 16px 16px;position:relative;overflow:hidden}
+.dag.vandaag{background:linear-gradient(160deg,#1f3a5f,var(--card) 70%);box-shadow:inset 0 0 0 1.5px var(--or)}
+.dag h2{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.dag h2 b{color:var(--tx);font-size:15px}
+.vrij{font-size:24px;font-weight:800;line-height:1.1;margin:6px 0 2px}
+.vrij+p{margin:0;color:var(--mut);font-size:14px}
+.hit+.hit{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.hit .tijd{font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px;white-space:nowrap}
+.hit .tijd small{font-size:16px;font-weight:600;color:var(--mut);letter-spacing:0}
+.hit .wat{font-size:17px;font-weight:700;margin:6px 0 4px}
+.hit .info{font-size:14px;color:var(--mut)}
+.hit .info b{color:var(--tx);font-weight:600}
+.later{margin:8px 2px 0;font-size:14px;color:var(--mut)}
+.later b{color:var(--tx)}
+
+/* labels */
+.lb{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap;vertical-align:2px}
+.lb.w{background:rgba(255,107,26,.18);color:var(--or2)}
+.lb.t{background:rgba(143,198,238,.16);color:var(--lb)}
+.lb.z{background:rgba(185,156,255,.16);color:var(--zaal)}
+.lb.i{background:#f3d48a;color:#3a2a00}
+.lb.x{background:rgba(255,92,92,.18);color:var(--bad)}
+.lbs{display:flex;flex-wrap:wrap;gap:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="crest">MO12</div>
+  <div class="ttl"><b>Agenda MO12-1</b><span>Trainingen en wedstrijden</span></div>
+</header>
+<div id="banner"></div>
+<section class="nu" id="nu" aria-live="polite"><div class="dag"><h2>Laden…</h2></div></section>
+<p class="later" id="later"></p>
+
+<style>
+/* ---------- Lijst per week ---------- */
+.bar{display:flex;gap:8px;align-items:center;margin:22px 0 4px;flex-wrap:wrap}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px;flex:1 1 260px}
+.seg button{flex:1;border:0;background:none;padding:9px 6px;border-radius:9px;font-size:14px;color:var(--mut);font-weight:600;min-height:40px}
+.seg button.on{background:var(--card2);color:var(--tx)}
+.knop{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 13px;font-size:14px;font-weight:600;min-height:44px;white-space:nowrap}
+.knop:focus-visible,.seg button:focus-visible,.it:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+h3.wk{font-size:13px;font-weight:700;color:var(--mut);margin:24px 4px 8px;display:flex;justify-content:space-between}
+.card{background:var(--card);border-radius:18px;overflow:hidden}
+.dg{display:grid;grid-template-columns:62px minmax(0,1fr)}
+.dg+.dg{border-top:1px solid var(--line)}
+.dg.vd{background:linear-gradient(90deg,rgba(255,107,26,.12),transparent 55%)}
+.dn{padding:13px 0 13px 12px;line-height:1.1}
+.dn b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.dn span{font-size:12px;color:var(--mut);text-transform:lowercase}
+.dg.vd .dn b{color:var(--or2)}
+.it{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:12px 12px 12px 0;border:0;background:none;width:100%;text-align:left;align-items:start}
+.it+.it{border-top:1px dashed var(--line)}
+.it .tm{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.it .tm small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.it .ti{font-weight:700;font-size:15.5px;margin:3px 0 2px}
+.it .sub{font-size:13.5px;color:var(--mut)}
+.it .sub b{color:var(--tx);font-weight:600}
+.it .nt{font-size:13.5px;margin-top:4px;color:#f3d48a}
+.it.af .ti,.it.af .tm{text-decoration:line-through;opacity:.6}
+.it.ed{cursor:pointer}
+.leeg{padding:22px 16px;color:var(--mut);text-align:center}
+.voet{margin:28px 4px 0;font-size:13px;color:var(--mut)}
+.fab{position:fixed;right:max(16px,calc(50vw - 296px));bottom:calc(20px + env(safe-area-inset-bottom));z-index:9;border:0;background:var(--or);color:#fff;font-weight:700;border-radius:999px;padding:14px 20px;box-shadow:0 6px 24px #0009;min-height:48px}
+</style>
+<div class="bar">
+  <div class="seg" id="filter" role="tablist">
+    <button data-f="alles" class="on">Alles</button><button data-f="training">Trainingen</button><button data-f="wedstrijd">Wedstrijden</button>
+  </div>
+  <button class="knop" id="kopieer">Kopieer deze week</button>
+</div>
+<div id="lijst"></div>
+<p class="voet" id="voet"></p>
+</div>
+<button class="fab" id="fab" hidden>+ Toevoegen</button>
+
+<style>
+/* ---------- Bewerken (alleen beheerder) ---------- */
+#sheet:empty{display:none}
+.ov{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--card);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sh h4{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.sh h4 button{border:0;background:none;font-size:24px;color:var(--mut);width:44px;height:44px}
+.fr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fr.drie{grid-template-columns:repeat(3,minmax(0,1fr))}
+.f{display:block;margin-bottom:10px}
+.f span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.in{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:16px;min-height:44px}
+.in:focus{outline:2px solid var(--or);outline-offset:1px}
+.chk{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 14px}
+.chk label{display:flex;gap:8px;align-items:center;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--or)}
+.hint{font-size:12.5px;color:var(--mut);margin:-4px 0 10px}
+.acts{display:flex;gap:8px;margin-top:6px}
+.acts .knop{flex:1}
+.acts .pri{background:var(--or);border-color:var(--or);color:#fff}
+.acts .del{flex:none;color:var(--bad)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 4px 16px #0008;color:#fff;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+</style>
+<div id="sheet"></div>
+
+<script>
+{
+/* =====================================================================
+   STANDAARD-AGENDA — overgenomen uit de clubapp (stand 7 dec 2026).
+   Wordt alleen gebruikt zolang er nog niets in Supabase staat; de eerste
+   keer dat de beheerder iets opslaat, staat de hele lijst in Supabase.
+   type: training | wedstrijd · hv: thuis | uit · aanw: aanwezig ter plaatse (app)
+   verz: verzamel-/vertrektijd · verzPlek: waar verzamelen
+   ===================================================================== */
+const R="Jos de Letterlaan 13 Rosmalen", OV="Terpeborch 76 Rosmalen", SP="Victorialaan 10 Den Bosch";
+const STD=[
+ {d:"2026-12-07",s:"18:00",type:"wedstrijd",hv:"uit",titel:"Tilburg MO12-1 – MO12-1",aanw:"16:45",loc:"Kunstgras 3",inhaal:1},
+ {d:"2026-12-12",s:"10:00",e:"11:00",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Overlaet",adres:OV},
+ {d:"2026-12-12",s:"14:00",type:"wedstrijd",hv:"thuis",titel:"MO12-1 – Nuenen MO12-1",loc:"Veld 1 (kunstgras water)",adres:R,inhaal:1},
+ {d:"2026-12-14",s:"16:30",e:"18:00",type:"training",zaal:1,titel:"Zaaltraining",loc:"De Schans, veld 1 (hout)"},
+ {d:"2026-12-19",s:"10:00",e:"11:00",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Overlaet",adres:OV},
+ {d:"2026-12-20",s:"14:50",type:"wedstrijd",zaal:1,hv:"uit",titel:"Den Bosch MO12-1 – MO12-1",aanw:"13:35",loc:"Veld 1"},
+ {d:"2026-12-20",s:"15:40",type:"wedstrijd",zaal:1,hv:"uit",titel:"Tilburg MO12-1 – MO12-1",aanw:"14:25",loc:"Veld 1"},
+ {d:"2027-01-08",s:"15:00",e:"16:30",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
+ {d:"2027-01-09",s:"14:00",e:"15:15",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportiom, veld 1",adres:SP},
+ {d:"2027-01-15",s:"15:00",e:"16:30",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
+ {d:"2027-01-17",s:"11:30",type:"wedstrijd",zaal:1,hv:"uit",titel:"Basko MO12-1 – MO12-1",aanw:"10:20",loc:"Veld 1"},
+ {d:"2027-01-17",s:"12:20",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – MOP MO12-1",aanw:"11:10",loc:"Veld 1",adres:"Korze 86 Veldhoven"},
+ {d:"2027-01-20",s:"16:30",e:"18:00",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
+ {d:"2027-01-22",s:"15:00",e:"16:30",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
+ {d:"2027-01-24",s:"08:30",type:"wedstrijd",zaal:1,hv:"uit",titel:"MOP MO12-1 – MO12-1",aanw:"07:35",loc:"Veld 1"},
+ {d:"2027-01-24",s:"09:20",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – Tilburg MO12-1",aanw:"08:25",loc:"Veld 1",adres:"Sportlaantje 2 Haaren"},
+ {d:"2027-01-27",s:"16:30",e:"17:45",type:"training",zaal:1,titel:"Zaaltraining",loc:"De Schans, veld 1 (hout)"},
+ {d:"2027-01-29",s:"15:00",e:"16:30",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
+ {d:"2027-01-31",s:"13:00",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – Den Bosch MO12-1",aanw:"12:15",loc:"Sportiom, veld 1",adres:SP},
+ {d:"2027-01-31",s:"14:40",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – Oss MO12-1",aanw:"13:55",loc:"Sportiom, veld 1",adres:SP},
+ {d:"2027-02-01",s:"18:00",e:"19:00",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportiom, veld 1",adres:SP},
+ {d:"2027-02-14",s:"13:20",type:"wedstrijd",zaal:1,hv:"uit",titel:"Eindhoven MO12-1 – MO12-1",aanw:"12:30",loc:"Veld 1"},
+ {d:"2027-02-14",s:"14:10",type:"wedstrijd",zaal:1,hv:"uit",titel:"Oss MO12-1 – MO12-1",aanw:"13:20",loc:"Veld 1"}
+];
+/* Veldtrainingen voorjaar: elke maandag 17:30–19:00 en woensdag 16:15–17:45,
+   vanaf de week van 15 feb t/m eind juni; niet in de meivakantie (24 apr – 2 mei 2027) en niet op Paasmaandag, Bevrijdingsdag en Pinkstermaandag. */
+(()=>{ const d=new Date(2027,1,15), eind=new Date(2027,5,30);
+  for(;d<=eind;d.setDate(d.getDate()+1)){
+    const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    if(k>="2027-04-24"&&k<="2027-05-02") continue;
+    if(["2027-03-29","2027-05-05","2027-05-17"].includes(k)) continue;   // Paasmaandag, Bevrijdingsdag, Pinkstermaandag
+    const w=d.getDay();
+    if(w===1) STD.push({d:k,s:"17:30",e:"19:00",type:"training",titel:"Training",loc:"Veld, MHC Rosmalen",adres:R});
+    if(w===3) STD.push({d:k,s:"16:15",e:"17:45",type:"training",titel:"Training",loc:"Veld, MHC Rosmalen",adres:R});
+  } })();
+STD.forEach((x,i)=>x.id="s"+(i+1));
+
+/* ---------- opslag ---------- */
+const SB_URL="https://hvpooifxqhovskwgzpbr.supabase.co";
+const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2cG9vaWZ4cWhvdnNrd2d6cGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzQ1MzQsImV4cCI6MjA5NzAxMDUzNH0.zM3vFf6RB7uE4QoLP2uYdPe2AMI9NPJPFWqxQ_M2A3g";
+const TABEL="agenda_mo12_data", LS="agenda-mo12-1-voorbeeld";
+const LIVE=/eikenlaan-webapps\.nl$/.test(location.hostname);
+let sb=null; if(LIVE){try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}}
+let ITEMS=JSON.parse(JSON.stringify(STD)), ADMIN=!LIVE, FILTER="alles", TOONOUD=false, ARM=null;
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAG=["zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"];
+const MND=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const iso=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+const plus=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const kort=s=>{const d=pd(s);return `${DAG[d.getDay()].slice(0,2)} ${d.getDate()} ${MND[d.getMonth()]}`};
+const lang=s=>{const d=pd(s);return `${DAG[d.getDay()]} ${d.getDate()} ${MND[d.getMonth()]}`};
+const min=(t,n)=>{const[h,m]=t.split(":").map(Number);const v=h*60+m-n;return `${String(Math.floor(v/60)).padStart(2,"0")}:${String(v%60).padStart(2,"0")}`};
+const wkNr=s=>{const d=pd(s);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+(j.getDay()+6)%7)/7)};
+const maandag=s=>{const d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+const vandaag=()=>iso(new Date());
+
+/* Thuis op ons eigen veld in Rosmalen: altijd 45 min vooraf verzamelen. Anders wat er is ingevuld. */
+function verzamel(x){
+  if(x.type!=="wedstrijd") return null;
+  if(x.verz) return {t:x.verz,p:x.verzPlek||""};
+  if(x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||"")) return {t:min(x.s,45),p:"MHC Rosmalen"};
+  return null;
+}
+const kaart=a=>a?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`:"";
+function labels(x){
+  let h="";
+  if(x.afgelast) h+=`<span class="lb x">Afgelast</span>`;
+  h+=x.type==="wedstrijd"?`<span class="lb w">Wedstrijd${x.hv?" "+(x.hv==="thuis"?"thuis":"uit"):""}</span>`:`<span class="lb t">Training</span>`;
+  if(x.zaal) h+=`<span class="lb z">Zaal</span>`;
+  if(x.inhaal) h+=`<span class="lb i">Inhaal</span>`;
+  return `<div class="lbs">${h}</div>`;
+}
+function plekRegel(x){
+  const a=x.adres?`<a href="${esc(kaart(x.adres))}" target="_blank" rel="noopener">${esc(x.adres)}</a>`:"";
+  return [x.loc?esc(x.loc):"",a].filter(Boolean).join(" · ");
+}
+function tijdRegel(x){
+  const v=verzamel(x), r=[];
+  if(v) r.push(`Verzamelen <b>${esc(v.t)}</b>${v.p?" bij "+esc(v.p):""}`);
+  else if(x.type==="wedstrijd") r.push(`Vertrektijd volgt`);
+  if(x.aanw&&!(v&&x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||""))) r.push(`Aanwezig in de ${x.zaal?"hal":"club"} <b>${esc(x.aanw)}</b>`);
+  return r.join(" · ");
+}
+const sorteer=a=>a.slice().sort((p,q)=>(p.d+p.s).localeCompare(q.d+q.s));
+const opDag=d=>sorteer(ITEMS.filter(x=>x.d===d));
+
+/* ---------- vandaag en morgen ---------- */
+function dagKaart(d,naam){
+  const l=opDag(d);
+  const kop=`<h2><b>${naam}</b><span>${lang(d)}</span></h2>`;
+  if(!l.length) return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}<div class="vrij">Vrij</div><p>Geen training en geen wedstrijd.</p></div>`;
+  return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}${l.map(x=>`<div class="hit">
+    ${labels(x)}
+    <div class="tijd" style="margin-top:8px">${esc(x.s)}${x.e?` <small>tot ${esc(x.e)}</small>`:""}</div>
+    <div class="wat">${esc(x.titel)}</div>
+    <div class="info">${[tijdRegel(x),plekRegel(x)].filter(Boolean).join("<br>")}</div>
+    ${x.note?`<div class="info" style="color:#f3d48a;margin-top:4px">${esc(x.note)}</div>`:""}
+  </div>`).join("")}</div>`;
+}
+function renderNu(){
+  const t=vandaag(), m=plus(t,1);
+  $("nu").innerHTML=dagKaart(t,"Vandaag")+dagKaart(m,"Morgen");
+  const vlg=sorteer(ITEMS.filter(x=>x.d>m&&!x.afgelast))[0];
+  $("later").innerHTML=vlg?`Daarna: <b>${esc(kort(vlg.d))}</b> · ${esc(vlg.s)} · ${esc(vlg.titel)}`:"";
+}
+
+/* ---------- lijst per week ---------- */
+function renderLijst(){
+  const t=vandaag();
+  let l=sorteer(ITEMS).filter(x=>FILTER==="alles"||x.type===FILTER);
+  const oud=l.filter(x=>x.d<t).length;
+  if(!TOONOUD) l=l.filter(x=>x.d>=t);
+  if(!l.length){ $("lijst").innerHTML=`<div class="card leeg">Niets gepland${FILTER!=="alles"?" in deze selectie":""}.</div>`; }
+  else{
+    const wk={}; l.forEach(x=>{(wk[maandag(x.d)]??=[]).push(x)});
+    $("lijst").innerHTML=Object.keys(wk).sort().map(mw=>{
+      const zo=plus(mw,6), dagen={}; wk[mw].forEach(x=>{(dagen[x.d]??=[]).push(x)});
+      const md=pd(mw), zd=pd(zo);
+      return `<h3 class="wk"><span>Week ${wkNr(mw)}</span><span>${md.getDate()} ${md.getMonth()!==zd.getMonth()?MND[md.getMonth()]+" ":""}– ${zd.getDate()} ${MND[zd.getMonth()]}</span></h3>
+      <div class="card">${Object.keys(dagen).sort().map(d=>{const dt=pd(d);return `<div class="dg${d===t?" vd":""}">
+        <div class="dn"><b>${dt.getDate()}</b><span>${DAG[dt.getDay()].slice(0,2)} ${MND[dt.getMonth()]}</span></div>
+        <div>${dagen[d].map(x=>`<${ADMIN?`button class="it ed${x.afgelast?" af":""}" data-id="${esc(x.id)}" aria-label="Bewerk ${esc(x.titel)}"`:`div class="it${x.afgelast?" af":""}"`}>
+          <div class="tm">${esc(x.s)}${x.e?`<small>tot ${esc(x.e)}</small>`:""}</div>
+          <div>${labels(x)}<div class="ti">${esc(x.titel)}</div>
+            <div class="sub">${[tijdRegel(x),plekRegel(x)].filter(Boolean).join("<br>")}</div>
+            ${x.note?`<div class="nt">${esc(x.note)}</div>`:""}</div>
+        </${ADMIN?"button":"div"}>`).join("")}</div></div>`}).join("")}</div>`;
+    }).join("");
+  }
+  $("voet").innerHTML=(oud?`<button class="knop" id="oud">${TOONOUD?"Verberg":"Toon"} eerdere (${oud})</button><br><br>`:"")+
+    `Verzamelen bij thuiswedstrijden in Rosmalen: 45 minuten voor de aanvang. Voor uitwedstrijden komt de vertrektijd erbij zodra die bekend is.`+
+    (LIVE&&!ADMIN?` <a href="/?next=${encodeURIComponent(location.pathname)}">Beheer</a>`:"");
+}
+function render(){
+  renderNu(); renderLijst();
+  $("fab").hidden=!ADMIN;
+  $("banner").innerHTML=LIVE?"":`<div class="dag" style="background:#2a2412;color:#f3d48a;font-size:13px;padding:9px 13px;margin-bottom:10px"><b>Voorbeeld.</b> Wijzigingen blijven in deze browser; er is nog niets in Supabase.</div>`;
+}
+
+/* ---------- bewerken ---------- */
+function veld(l,n,v,type="text",extra=""){return `<label class="f"><span>${l}</span><input class="in" name="${n}" type="${type}" value="${esc(v??"")}" ${extra}></label>`}
+function openSheet(id){
+  const x=id?ITEMS.find(i=>i.id===id):{d:vandaag(),s:"",type:"training",zaal:1,titel:"Zaaltraining"};
+  if(!x) return; ARM=null;
+  $("sheet").innerHTML=`<div class="ov" id="ov"><form class="sh" id="frm" data-id="${esc(id||"")}">
+    <h4>${id?"Wijzigen":"Toevoegen"}<button type="button" id="dicht" aria-label="Sluiten">×</button></h4>
+    <div class="fr">
+      <label class="f"><span>Soort</span><select class="in" name="type"><option value="training" ${x.type==="training"?"selected":""}>Training</option><option value="wedstrijd" ${x.type==="wedstrijd"?"selected":""}>Wedstrijd</option></select></label>
+      <label class="f"><span>Thuis / uit</span><select class="in" name="hv"><option value="">–</option><option value="thuis" ${x.hv==="thuis"?"selected":""}>Thuis</option><option value="uit" ${x.hv==="uit"?"selected":""}>Uit</option></select></label>
+    </div>
+    ${veld("Titel","titel",x.titel,"text",'required placeholder="bijv. MO12-1 – Nuenen MO12-1"')}
+    ${veld("Datum","d",x.d,"date","required")}
+    <div class="fr">${veld("Begin","s",x.s,"time","required")}${veld("Einde (optioneel)","e",x.e,"time")}</div>
+    <div class="fr">${veld("Verzamelen / vertrek","verz",x.verz,"time")}${veld("Waar verzamelen","verzPlek",x.verzPlek,"text",'placeholder="bijv. parkeerplaats club"')}</div>
+    <p class="hint">Leeg bij een thuiswedstrijd in Rosmalen: dan staat er automatisch 45 min vooraf.</p>
+    <div class="fr">${veld("Aanwezig ter plaatse","aanw",x.aanw,"time")}${veld("Veld / zaal","loc",x.loc)}</div>
+    ${veld("Adres","adres",x.adres,"text",'placeholder="straat + plaats (voor de kaartlink)"')}
+    <label class="f"><span>Opmerking voor speelsters</span><textarea class="in" name="note" rows="2">${esc(x.note||"")}</textarea></label>
+    <div class="chk">
+      <label><input type="checkbox" name="zaal" ${x.zaal?"checked":""}> Zaal</label>
+      <label><input type="checkbox" name="inhaal" ${x.inhaal?"checked":""}> Inhaalwedstrijd</label>
+      <label><input type="checkbox" name="afgelast" ${x.afgelast?"checked":""}> Afgelast</label>
+    </div>
+    <div class="acts">${id?`<button type="button" class="knop del" id="del">Verwijder</button>`:""}<button type="button" class="knop" id="annuleer">Annuleer</button><button class="knop pri">Opslaan</button></div>
+  </form></div>`;
+}
+function sluit(){ $("sheet").innerHTML=""; ARM=null; }
+function toast(t,fout){ let el=$("toast"); if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el);}
+  el.textContent=t; el.style.background=fout?"#7a1f1f":"#1f5a3a"; clearTimeout(el._t); el._t=setTimeout(()=>el.remove(),fout?6000:1600); }
+async function bewaar(){
+  if(LIVE){
+    if(!sb||!ADMIN) return false;
+    const r=await sb.from(TABEL).upsert({id:"items",data:ITEMS,bijgewerkt:new Date().toISOString()},{onConflict:"id"});
+    toast(r.error?"Opslaan mislukt: "+r.error.message:"Opgeslagen",!!r.error); return !r.error;
+  }
+  try{localStorage.setItem(LS,JSON.stringify(ITEMS))}catch(e){} toast("Opgeslagen (alleen deze browser)"); return true;
+}
+document.addEventListener("submit",async e=>{
+  if(e.target.id!=="frm") return; e.preventDefault();
+  const f=new FormData(e.target), id=e.target.dataset.id, o={};
+  ["type","hv","titel","d","s","e","verz","verzPlek","aanw","loc","adres","note"].forEach(k=>{const v=(f.get(k)||"").toString().trim(); if(v) o[k]=v;});
+  ["zaal","inhaal","afgelast"].forEach(k=>{ if(f.get(k)) o[k]=1; });
+  if(o.type==="training") delete o.hv;
+  const oud=JSON.stringify(ITEMS);
+  if(id){ const i=ITEMS.findIndex(x=>x.id===id); ITEMS[i]={id,...o}; }
+  else ITEMS.push({id:"n"+Date.now().toString(36),...o});
+  if(await bewaar()){ sluit(); render(); } else ITEMS=JSON.parse(oud);
+});
+document.addEventListener("click",async e=>{
+  const t=e.target;
+  const it=t.closest(".it.ed"); if(it&&ADMIN){ openSheet(it.dataset.id); return; }
+  const fb=t.closest("#filter button"); if(fb){ FILTER=fb.dataset.f; document.querySelectorAll("#filter button").forEach(b=>b.classList.toggle("on",b===fb)); renderLijst(); return; }
+  if(t.id==="fab"){ openSheet(null); return; }
+  if(t.id==="oud"){ TOONOUD=!TOONOUD; renderLijst(); return; }
+  if(t.id==="dicht"||t.id==="annuleer"||t.id==="ov"){ sluit(); return; }
+  if(t.id==="del"){
+    if(ARM!=="del"){ ARM="del"; t.textContent="Zeker?"; return; }
+    const id=$("frm").dataset.id, oud=JSON.stringify(ITEMS);
+    ITEMS=ITEMS.filter(x=>x.id!==id);
+    if(await bewaar()){ sluit(); render(); } else ITEMS=JSON.parse(oud);
+    return;
+  }
+  if(t.id==="kopieer") kopieerWeek(t);
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("sheet").innerHTML) sluit(); });
+
+/* Tekst van de komende 7 dagen, om in de team-app te plakken */
+async function kopieerWeek(btn){
+  const t=vandaag(), eind=plus(t,6);
+  const l=sorteer(ITEMS.filter(x=>x.d>=t&&x.d<=eind));
+  const txt=l.length?"MO12-1 komende week\n"+l.map(x=>{
+    const v=verzamel(x);
+    return `${kort(x.d)} ${x.s}${x.e?"–"+x.e:""} ${x.afgelast?"AFGELAST ":""}${x.titel}${x.inhaal?" (inhaal)":""}`+
+      (v?` · verzamelen ${v.t}${v.p?" "+v.p:""}`:x.aanw?` · aanwezig ${x.aanw}`:"")+(x.adres?` · ${x.adres}`:x.loc?` · ${x.loc}`:"")+(x.note?` · ${x.note}`:"");
+  }).join("\n"):"MO12-1: komende week geen trainingen of wedstrijden.";
+  try{ await navigator.clipboard.writeText(txt); btn.textContent="Gekopieerd"; }catch(e){ btn.textContent="Kopiëren lukt niet"; }
+  setTimeout(()=>btn.textContent="Kopieer deze week",1800);
+}
+
+/* ---------- laden ---------- */
+async function laad(){
+  if(LIVE&&sb){
+    try{
+      const r=await sb.from(TABEL).select("id,data").eq("id","items").maybeSingle();
+      if(!r.error&&r.data&&Array.isArray(r.data.data)) ITEMS=r.data.data;
+      const s=await sb.auth.getSession();
+      if(s.data&&s.data.session){ const q=await sb.rpc("mijn_rol"); ADMIN=q.data==="admin"; }
+    }catch(e){}
+  }else{
+    try{ const raw=localStorage.getItem(LS); if(raw){ const o=JSON.parse(raw); if(Array.isArray(o)) ITEMS=o; } }catch(e){}
+  }
+}
+// terug naar de app: opnieuw ophalen en "vandaag" opnieuw bepalen (ook na middernacht)
+document.addEventListener("visibilitychange",async()=>{ if(document.visibilityState==="visible"&&!$("sheet").innerHTML){ await laad(); render(); } });
+(async()=>{ render(); await laad(); render(); })();
+}
+</script>
+</body>
+</html>
