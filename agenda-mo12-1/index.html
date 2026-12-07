@@ -98,6 +98,11 @@ h3.wk{font-size:13px;font-weight:700;color:var(--mut);margin:24px 4px 8px;displa
 .it .sub{font-size:13.5px;color:var(--mut)}
 .it .sub b{color:var(--tx);font-weight:600}
 .it .nt{font-size:13.5px;margin-top:4px;color:#f3d48a}
+.sp .wr{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:baseline;border:0;background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;margin-top:6px;width:100%;text-align:left}
+.sp .wr b{font-size:16px;font-variant-numeric:tabular-nums}
+.sp .wr span{font-size:14.5px;font-weight:600}
+.sp .wr small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.sp .wr.af{opacity:.55;text-decoration:line-through}
 .it.af .ti,.it.af .tm{text-decoration:line-through;opacity:.6}
 .it.ed{cursor:pointer}
 .leeg{padding:22px 16px;color:var(--mut);text-align:center}
@@ -161,24 +166,24 @@ const STD=[
  {d:"2026-12-12",s:"14:00",type:"wedstrijd",hv:"thuis",titel:"MO12-1 – Nuenen MO12-1",loc:"Veld 1 (kunstgras water)",adres:R,inhaal:1},
  {d:"2026-12-14",s:"16:30",e:"18:00",type:"training",zaal:1,titel:"Zaaltraining",loc:"De Schans, veld 1 (hout)"},
  {d:"2026-12-19",s:"10:00",e:"11:00",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Overlaet",adres:OV},
- {d:"2026-12-20",s:"14:50",type:"wedstrijd",zaal:1,hv:"uit",titel:"Den Bosch MO12-1 – MO12-1",aanw:"13:35",loc:"Veld 1"},
- {d:"2026-12-20",s:"15:40",type:"wedstrijd",zaal:1,hv:"uit",titel:"Tilburg MO12-1 – MO12-1",aanw:"14:25",loc:"Veld 1"},
+ {sd:2,d:"2026-12-20",s:"14:50",type:"wedstrijd",zaal:1,hv:"uit",titel:"Den Bosch MO12-1 – MO12-1",aanw:"13:35",loc:"Veld 1",adres:"Bredaseweg 447 Tilburg"},
+ {sd:2,d:"2026-12-20",s:"15:40",type:"wedstrijd",zaal:1,hv:"uit",titel:"Tilburg MO12-1 – MO12-1",aanw:"14:25",loc:"Veld 1",adres:"Bredaseweg 447 Tilburg"},
  {d:"2027-01-08",s:"15:00",e:"16:30",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
  {d:"2027-01-09",s:"14:00",e:"15:15",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportiom, veld 1",adres:SP},
  {d:"2027-01-15",s:"15:00",e:"16:30",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
- {d:"2027-01-17",s:"11:30",type:"wedstrijd",zaal:1,hv:"uit",titel:"Basko MO12-1 – MO12-1",aanw:"10:20",loc:"Veld 1"},
- {d:"2027-01-17",s:"12:20",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – MOP MO12-1",aanw:"11:10",loc:"Veld 1",adres:"Korze 86 Veldhoven"},
+ {sd:3,d:"2027-01-17",s:"11:30",type:"wedstrijd",zaal:1,hv:"uit",titel:"Basko MO12-1 – MO12-1",aanw:"10:20",loc:"Veld 1",adres:"Korze 86 Veldhoven"},
+ {sd:3,d:"2027-01-17",s:"12:20",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – MOP MO12-1",aanw:"11:10",loc:"Veld 1",adres:"Korze 86 Veldhoven"},
  {d:"2027-01-20",s:"16:30",e:"18:00",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
  {d:"2027-01-22",s:"15:00",e:"16:30",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
- {d:"2027-01-24",s:"08:30",type:"wedstrijd",zaal:1,hv:"uit",titel:"MOP MO12-1 – MO12-1",aanw:"07:35",loc:"Veld 1"},
- {d:"2027-01-24",s:"09:20",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – Tilburg MO12-1",aanw:"08:25",loc:"Veld 1",adres:"Sportlaantje 2 Haaren"},
+ {sd:4,d:"2027-01-24",s:"08:30",type:"wedstrijd",zaal:1,hv:"uit",titel:"MOP MO12-1 – MO12-1",aanw:"07:35",loc:"Veld 1",adres:"Sportlaantje 2 Haaren"},
+ {sd:4,d:"2027-01-24",s:"09:20",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – Tilburg MO12-1",aanw:"08:25",loc:"Veld 1",adres:"Sportlaantje 2 Haaren"},
  {d:"2027-01-27",s:"16:30",e:"17:45",type:"training",zaal:1,titel:"Zaaltraining",loc:"De Schans, veld 1 (hout)"},
  {d:"2027-01-29",s:"15:00",e:"16:30",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportzaal Meerwijkweg"},
- {d:"2027-01-31",s:"13:00",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – Den Bosch MO12-1",aanw:"12:15",loc:"Sportiom, veld 1",adres:SP},
- {d:"2027-01-31",s:"14:40",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – Oss MO12-1",aanw:"13:55",loc:"Sportiom, veld 1",adres:SP},
+ {sd:5,d:"2027-01-31",s:"13:00",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – Den Bosch MO12-1",aanw:"12:15",loc:"Sportiom, veld 1",adres:SP},
+ {sd:5,d:"2027-01-31",s:"14:40",type:"wedstrijd",zaal:1,hv:"thuis",titel:"MO12-1 – Oss MO12-1",aanw:"13:55",loc:"Sportiom, veld 1",adres:SP},
  {d:"2027-02-01",s:"18:00",e:"19:00",type:"training",zaal:1,titel:"Zaaltraining",loc:"Sportiom, veld 1",adres:SP},
- {d:"2027-02-14",s:"13:20",type:"wedstrijd",zaal:1,hv:"uit",titel:"Eindhoven MO12-1 – MO12-1",aanw:"12:30",loc:"Veld 1"},
- {d:"2027-02-14",s:"14:10",type:"wedstrijd",zaal:1,hv:"uit",titel:"Oss MO12-1 – MO12-1",aanw:"13:20",loc:"Veld 1"}
+ {sd:6,d:"2027-02-14",s:"13:20",type:"wedstrijd",zaal:1,hv:"uit",titel:"Eindhoven MO12-1 – MO12-1",aanw:"12:30",loc:"Veld 1",adres:"de Ruivert 3 Oss"},
+ {sd:6,d:"2027-02-14",s:"14:10",type:"wedstrijd",zaal:1,hv:"uit",titel:"Oss MO12-1 – MO12-1",aanw:"13:20",loc:"Veld 1",adres:"de Ruivert 3 Oss"}
 ];
 /* Veldtrainingen voorjaar: elke maandag 17:30–19:00 en woensdag 16:15–17:45,
    vanaf de week van 15 feb t/m eind juni; niet in de meivakantie (24 apr – 2 mei 2027) en niet op Paasmaandag, Bevrijdingsdag en Pinkstermaandag. */
@@ -247,6 +252,26 @@ function tijdRegel(x){
   if(x.aanw&&!(v&&x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||""))) r.push(`Aanwezig ${x.zaal?"in de hal":"op de club"} <b>${esc(x.aanw)}</b>`);
   return r.join(" · ");
 }
+/* Zaalspeeldag: twee (of meer) zaalwedstrijden op één dag in dezelfde hal worden één blok */
+function groepeer(l){
+  const uit=[], gedaan=new Set();
+  l.forEach(x=>{ if(gedaan.has(x)) return;
+    if(x.zaal&&x.type==="wedstrijd"){ const gr=l.filter(y=>y.zaal&&y.type==="wedstrijd"&&y.d===x.d);
+      if(gr.length>1){ gr.forEach(y=>gedaan.add(y)); uit.push({sp:1,l:gr}); return; } }
+    uit.push(x); });
+  return uit;
+}
+function spInfo(g){
+  const actief=g.l.filter(y=>!y.afgelast), eerste=actief[0]||g.l[0];
+  const nr=Math.max(0,...g.l.map(y=>+y.sd||0));
+  const adres=(g.l.find(y=>y.adres)||{}).adres, loc=eerste.loc&&!/^veld \d+$/i.test(eerste.loc)?eerste.loc:"";
+  const tenue=(g.l.find(y=>y.tenue)||{}).tenue;
+  return {eerste,nr,adres,loc,tenue,titel:`Speeldag${nr?" "+nr:""} (zaal)`};
+}
+function spPlek(i){ const a=i.adres?`<a href="${esc(kaart(i.adres))}" target="_blank" rel="noopener">${esc(i.adres)}</a>`:""; return [i.loc?esc(i.loc):"",a].filter(Boolean).join(" · "); }
+function spTijd(i){ const r=[]; if(i.eerste.verz) r.push(`Vertrek <b>${esc(i.eerste.verz)}</b>${i.eerste.verzPlek?" bij "+esc(i.eerste.verzPlek):""}`); return r.join(" · "); }
+function spLabels(i){ return `<div class="lbs"><span class="lb z">Zaal</span>${i.tenue?`<span class="lb ten">${i.tenue==="uit"?"UIT tenue":"THUIS tenue"}</span>`:""}</div>`; }
+function spRijen(g){ return g.l.map(y=>`<${ADMIN?`button type="button" class="wr ed${y.afgelast?" af":""}" data-id="${esc(y.id)}"`:`div class="wr${y.afgelast?" af":""}"`}><b>${esc(y.s)}</b><span>${esc(y.titel)}${y.afgelast?"<small>Afgelast</small>":y.note?`<small>${esc(y.note)}</small>`:""}</span></${ADMIN?"button":"div"}>`).join(""); }
 const sorteer=a=>a.slice().sort((p,q)=>(p.d+p.s).localeCompare(q.d+q.s));
 const opDag=d=>sorteer(ITEMS.filter(x=>x.d===d));
 
@@ -255,7 +280,13 @@ function dagKaart(d,naam){
   const l=opDag(d);
   const kop=`<h2><b>${naam}</b><span>${lang(d)}</span></h2>`;
   if(!l.length) return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}<div class="vrij">Vrij</div><p>Geen training en geen wedstrijd.</p></div>`;
-  return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}${l.map(x=>`<div class="hit">
+  return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}${groepeer(l).map(x=>x.sp?(i=>`<div class="hit sp">
+    ${spLabels(i)}
+    <div class="tijd" style="margin-top:8px">${esc(i.eerste.aanw||i.eerste.s)} <small>${i.eerste.aanw?"aanwezig in de hal":""}</small></div>
+    <div class="wat">${esc(i.titel)}</div>
+    <div class="info">${[spTijd(i),spPlek(i)].filter(Boolean).join("<br>")}</div>
+    ${spRijen(x)}
+  </div>`)(spInfo(x)):`<div class="hit">
     ${labels(x)}
     <div class="tijd" style="margin-top:8px">${esc(x.s)}${x.e?` <small>tot ${esc(x.e)}</small>`:""}</div>
     <div class="wat">${esc(x.titel)}</div>
@@ -289,7 +320,12 @@ function renderLijst(){
       return `<h3 class="wk"><span>Week ${wkNr(mw)}</span><span>${md.getDate()} ${md.getMonth()!==zd.getMonth()?MND[md.getMonth()]+" ":""}– ${zd.getDate()} ${MND[zd.getMonth()]}</span></h3>
       <div class="card">${Object.keys(dagen).sort().map(d=>{const dt=pd(d);return `<div class="dg${d===t?" vd":""}">
         <div class="dn"><b>${dt.getDate()}</b><span>${DAG[dt.getDay()].slice(0,2)} ${MND[dt.getMonth()]}</span></div>
-        <div>${dagen[d].map(x=>`<${ADMIN?`button class="it ed${x.afgelast?" af":""}" data-id="${esc(x.id)}" aria-label="Bewerk ${esc(x.titel)}"`:`div class="it${x.afgelast?" af":""}"`}>
+        <div>${groepeer(dagen[d]).map(x=>x.sp?(i=>`<div class="it sp">
+          <div class="tm">${esc(i.eerste.aanw||i.eerste.s)}${i.eerste.aanw?"<small>aanwezig</small>":""}</div>
+          <div>${spLabels(i)}<div class="ti">${esc(i.titel)}</div>
+            <div class="sub">${[spTijd(i),spPlek(i)].filter(Boolean).join("<br>")}</div>
+            ${spRijen(x)}</div>
+        </div>`)(spInfo(x)):`<${ADMIN?`button class="it ed${x.afgelast?" af":""}" data-id="${esc(x.id)}" aria-label="Bewerk ${esc(x.titel)}"`:`div class="it${x.afgelast?" af":""}"`}>
           <div class="tm">${esc(x.s)}${x.e?`<small>tot ${esc(x.e)}</small>`:""}</div>
           <div>${labels(x)}<div class="ti">${esc(x.titel)}</div>
             <div class="sub">${[tijdRegel(x),plekRegel(x)].filter(Boolean).join("<br>")}</div>
@@ -328,6 +364,7 @@ function openSheet(id){
     <div class="fr">${veld("Verzamelen / vertrek","verz",x.verz,"time")}${veld("Waar verzamelen","verzPlek",x.verzPlek,"text",'placeholder="bijv. parkeerplaats club"')}</div>
     <p class="hint">Leeg bij een thuiswedstrijd in Rosmalen: dan staat er automatisch 45 min vooraf.</p>
     <div class="fr">${veld("Aanwezig ter plaatse","aanw",x.aanw,"time")}${veld("Veld / zaal","loc",x.loc)}</div>
+    ${veld("Speeldag nr (zaal)","sd",x.sd,"number",'min="1" max="20" inputmode="numeric"')}
     ${veld("Adres","adres",x.adres,"text",'placeholder="straat + plaats (voor de kaartlink)"')}
     <label class="f"><span>Opmerking voor speelsters</span><textarea class="in" name="note" rows="2">${esc(x.note||"")}</textarea></label>
     <div class="chk">
@@ -355,7 +392,7 @@ document.addEventListener("change",e=>{ if(e.target.name==="type"&&e.target.form
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="frm") return; e.preventDefault();
   const f=new FormData(e.target), id=e.target.dataset.id, o={};
-  ["type","hv","titel","d","s","e","verz","verzPlek","aanw","loc","adres","note","tenue"].forEach(k=>{const v=(f.get(k)||"").toString().trim(); if(v) o[k]=v;});
+  ["type","hv","titel","d","s","e","verz","verzPlek","aanw","loc","adres","note","tenue","sd"].forEach(k=>{const v=(f.get(k)||"").toString().trim(); if(v) o[k]=v;});
   ["zaal","inhaal","oefen","afgelast"].forEach(k=>{ if(f.get(k)) o[k]=1; });
   if(o.type==="training"){ delete o.hv; delete o.tenue; delete o.oefen; }
   const oud=JSON.stringify(ITEMS);
@@ -365,7 +402,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",async e=>{
   const t=e.target;
-  const it=t.closest(".it.ed"); if(it&&ADMIN){ openSheet(it.dataset.id); return; }
+  const it=t.closest(".it.ed,.wr.ed"); if(it&&ADMIN){ openSheet(it.dataset.id); return; }
   const fb=t.closest("#filter button"); if(fb){ FILTER=fb.dataset.f; FILTERGEKOZEN=true; document.querySelectorAll("#filter button").forEach(b=>b.classList.toggle("on",b===fb)); renderLijst(); return; }
   if(t.id==="fab"){ openSheet(null); return; }
   if(t.id==="oud"){ TOONOUD=!TOONOUD; renderLijst(); return; }
