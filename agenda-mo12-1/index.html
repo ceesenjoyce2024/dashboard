@@ -185,7 +185,7 @@ const STD=[
  {sd:6,d:"2027-02-14",s:"13:20",type:"wedstrijd",zaal:1,hv:"uit",titel:"Eindhoven MO12-1 – MO12-1",aanw:"12:30",loc:"Veld 1",adres:"de Ruivert 3 Oss"},
  {sd:6,d:"2027-02-14",s:"14:10",type:"wedstrijd",zaal:1,hv:"uit",titel:"Oss MO12-1 – MO12-1",aanw:"13:20",loc:"Veld 1",adres:"de Ruivert 3 Oss"}
 ];
-/* Veldtrainingen voorjaar: elke maandag 17:30–19:00 en woensdag 16:15–17:45,
+/* Veldtrainingen voorjaar: elke maandag strafcornertraining 16:30–17:30 + training 17:30–19:00 en woensdag 16:15–17:45,
    vanaf de week van 15 feb t/m eind juni; niet in de meivakantie (24 apr – 2 mei 2027) en niet op Paasmaandag, Bevrijdingsdag en Pinkstermaandag. */
 (()=>{ const d=new Date(2027,1,15), eind=new Date(2027,5,30);
   for(;d<=eind;d.setDate(d.getDate()+1)){
@@ -193,7 +193,7 @@ const STD=[
     if(k>="2027-04-24"&&k<="2027-05-02") continue;
     if(["2027-03-29","2027-05-05","2027-05-17"].includes(k)) continue;   // Paasmaandag, Bevrijdingsdag, Pinkstermaandag
     const w=d.getDay();
-    if(w===1) STD.push({d:k,s:"17:30",e:"19:00",type:"training",titel:"Training",loc:"Veld 1"});
+    if(w===1) STD.push({d:k,s:"16:30",e:"17:30",type:"training",titel:"Strafcornertraining"},{d:k,s:"17:30",e:"19:00",type:"training",titel:"Training",loc:"Veld 1"});
     if(w===3) STD.push({d:k,s:"16:15",e:"17:45",type:"training",titel:"Training",loc:"Veld 2"});
   } })();
 STD.forEach((x,i)=>x.id="s"+(i+1));
