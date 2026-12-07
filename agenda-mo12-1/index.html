@@ -247,9 +247,11 @@ const zaalVervolg=x=>x.zaal&&x.type==="wedstrijd"&&ITEMS.some(y=>y!==x&&y.zaal&&
 function tijdRegel(x){
   if(zaalVervolg(x)) return "";
   const v=verzamel(x), r=[];
-  if(v) r.push(`Verzamelen <b>${esc(v.t)}</b>${v.p?" bij "+esc(v.p):""}`);
+  const uitVeld=x.type==="wedstrijd"&&x.hv==="uit"&&!x.zaal;
+  if(v) r.push(`${uitVeld?"Vertrek":"Verzamelen"} <b>${esc(v.t)}</b>${v.p?" bij "+esc(v.p):""}`);
   else if(x.type==="wedstrijd") r.push(`Vertrektijd volgt`);
-  if(x.aanw&&!(v&&x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||""))) r.push(`Aanwezig ${x.zaal?"in de hal":"op de club"} <b>${esc(x.aanw)}</b>`);
+  /* uit op het veld: iedereen is er al bij vertrek, dus geen aparte aanwezigheidstijd */
+  if(x.aanw&&!uitVeld&&!(v&&x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||""))) r.push(`Aanwezig ${x.zaal?"in de hal":"op de club"} <b>${esc(x.aanw)}</b>`);
   return r.join(" · ");
 }
 /* Zaalspeeldag: twee (of meer) zaalwedstrijden op één dag in dezelfde hal worden één blok */
