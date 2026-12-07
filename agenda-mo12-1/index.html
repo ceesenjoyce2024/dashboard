@@ -52,6 +52,7 @@ header.top{position:sticky;top:0;z-index:6;background:var(--bg);padding:calc(14p
 .lb.z{background:rgba(185,156,255,.16);color:var(--zaal)}
 .lb.i{background:#f3d48a;color:#3a2a00}
 .lb.x{background:rgba(255,92,92,.18);color:var(--bad)}
+.lb.ten{background:#fff;color:var(--navy)}
 .lbs{display:flex;flex-wrap:wrap;gap:5px}
 </style>
 </head>
@@ -215,6 +216,8 @@ function labels(x){
   if(x.afgelast) h+=`<span class="lb x">Afgelast</span>`;
   h+=x.type==="wedstrijd"?`<span class="lb w">Wedstrijd${x.hv?" "+(x.hv==="thuis"?"thuis":"uit"):""}</span>`:`<span class="lb t">Training</span>`;
   if(x.zaal) h+=`<span class="lb z">Zaal</span>`;
+  if(x.oefen) h+=`<span class="lb i">Oefen</span>`;
+  if(x.tenue) h+=`<span class="lb ten">${x.tenue==="uit"?"UIT tenue":"THUIS tenue"}</span>`;
   if(x.inhaal) h+=`<span class="lb i">Inhaal</span>`;
   return `<div class="lbs">${h}</div>`;
 }
@@ -307,8 +310,10 @@ function openSheet(id){
     <div class="chk">
       <label><input type="checkbox" name="zaal" ${x.zaal?"checked":""}> Zaal</label>
       <label><input type="checkbox" name="inhaal" ${x.inhaal?"checked":""}> Inhaalwedstrijd</label>
+      <label><input type="checkbox" name="oefen" ${x.oefen?"checked":""}> Oefenwedstrijd</label>
       <label><input type="checkbox" name="afgelast" ${x.afgelast?"checked":""}> Afgelast</label>
     </div>
+    <label class="f" id="tenueV" ${x.type==="wedstrijd"?"":"hidden"}><span>Tenue</span><select class="in" name="tenue"><option value="">–</option><option value="thuis" ${x.tenue==="thuis"?"selected":""}>THUIS tenue</option><option value="uit" ${x.tenue==="uit"?"selected":""}>UIT tenue</option></select></label>
     <div class="acts">${id?`<button type="button" class="knop del" id="del">Verwijder</button>`:""}<button type="button" class="knop" id="annuleer">Annuleer</button><button class="knop pri">Opslaan</button></div>
   </form></div>`;
 }
@@ -323,12 +328,13 @@ async function bewaar(){
   }
   try{localStorage.setItem(LS,JSON.stringify(ITEMS))}catch(e){} toast("Opgeslagen (alleen deze browser)"); return true;
 }
+document.addEventListener("change",e=>{ if(e.target.name==="type"&&e.target.form&&e.target.form.id==="frm") $("tenueV").hidden=e.target.value!=="wedstrijd"; });
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="frm") return; e.preventDefault();
   const f=new FormData(e.target), id=e.target.dataset.id, o={};
-  ["type","hv","titel","d","s","e","verz","verzPlek","aanw","loc","adres","note"].forEach(k=>{const v=(f.get(k)||"").toString().trim(); if(v) o[k]=v;});
-  ["zaal","inhaal","afgelast"].forEach(k=>{ if(f.get(k)) o[k]=1; });
-  if(o.type==="training") delete o.hv;
+  ["type","hv","titel","d","s","e","verz","verzPlek","aanw","loc","adres","note","tenue"].forEach(k=>{const v=(f.get(k)||"").toString().trim(); if(v) o[k]=v;});
+  ["zaal","inhaal","oefen","afgelast"].forEach(k=>{ if(f.get(k)) o[k]=1; });
+  if(o.type==="training"){ delete o.hv; delete o.tenue; delete o.oefen; }
   const oud=JSON.stringify(ITEMS);
   if(id){ const i=ITEMS.findIndex(x=>x.id===id); ITEMS[i]={id,...o}; }
   else ITEMS.push({id:"n"+Date.now().toString(36),...o});
@@ -358,7 +364,7 @@ async function kopieerWeek(btn){
   const l=sorteer(ITEMS.filter(x=>x.d>=t&&x.d<=eind));
   const txt=l.length?"MO12-1 komende week\n"+l.map(x=>{
     const v=verzamel(x);
-    return `${kort(x.d)} ${x.s}${x.e?"–"+x.e:""} ${x.afgelast?"AFGELAST ":""}${x.titel}${x.inhaal?" (inhaal)":""}`+
+    return `${kort(x.d)} ${x.s}${x.e?"–"+x.e:""} ${x.afgelast?"AFGELAST ":""}${x.titel}${x.oefen?" (oefenwedstrijd)":""}${x.inhaal?" (inhaal)":""}${x.tenue?" · "+(x.tenue==="uit"?"UIT tenue":"THUIS tenue"):""}`+
       (v?` · verzamelen ${v.t}${v.p?" "+v.p:""}`:x.aanw?` · aanwezig ${x.aanw}`:"")+(x.adres?` · ${x.adres}`:x.loc?` · ${x.loc}`:"")+(x.note?` · ${x.note}`:"");
   }).join("\n"):"MO12-1: komende week geen trainingen of wedstrijden.";
   try{ await navigator.clipboard.writeText(txt); btn.textContent="Gekopieerd"; }catch(e){ btn.textContent="Kopiëren lukt niet"; }
