@@ -101,6 +101,10 @@ h3.wk{font-size:13px;font-weight:700;color:var(--mut);margin:24px 4px 8px;displa
 .it.af .ti,.it.af .tm{text-decoration:line-through;opacity:.6}
 .it.ed{cursor:pointer}
 .leeg{padding:22px 16px;color:var(--mut);text-align:center}
+.bereik{margin:10px 4px 0;font-size:13px;color:var(--mut)}
+.inst{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.inst .in{width:auto;min-height:40px;padding:6px 10px}
+.inst input.in{width:80px}
 .voet{margin:28px 4px 0;font-size:13px;color:var(--mut)}
 .fab{position:fixed;right:max(16px,calc(50vw - 296px));bottom:calc(20px + env(safe-area-inset-bottom));z-index:9;border:0;background:var(--or);color:#fff;font-weight:700;border-radius:999px;padding:14px 20px;box-shadow:0 6px 24px #0009;min-height:48px}
 </style>
@@ -108,8 +112,9 @@ h3.wk{font-size:13px;font-weight:700;color:var(--mut);margin:24px 4px 8px;displa
   <div class="seg" id="filter" role="tablist">
     <button data-f="alles" class="on">Alles</button><button data-f="training">Trainingen</button><button data-f="wedstrijd">Wedstrijden</button>
   </div>
-  <button class="knop" id="kopieer" hidden>Kopieer deze week</button>
 </div>
+<div id="inst"></div>
+<p class="bereik" id="bereik"></p>
 <div id="lijst"></div>
 <p class="voet" id="voet"></p>
 </div>
@@ -194,7 +199,7 @@ const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 const TABEL="agenda_mo12_data", LS="agenda-mo12-1-voorbeeld";
 const LIVE=/eikenlaan-webapps\.nl$/.test(location.hostname);
 let sb=null; if(LIVE){try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}}
-let ITEMS=JSON.parse(JSON.stringify(STD)), ADMIN=!LIVE, FILTER="alles", TOONOUD=false, ARM=null;
+let ITEMS=JSON.parse(JSON.stringify(STD)), ADMIN=!LIVE, FILTER="alles", TOONOUD=false, TOONALLES=false, FILTERGEKOZEN=false, INST={dagen:14,filter:"alles"}, ARM=null;
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -268,7 +273,11 @@ function renderLijst(){
   let l=sorteer(ITEMS).filter(x=>FILTER==="alles"||x.type===FILTER);
   const oud=l.filter(x=>x.d<t).length;
   if(!TOONOUD) l=l.filter(x=>x.d>=t);
-  if(!l.length){ $("lijst").innerHTML=`<div class="card leeg">Niets gepland${FILTER!=="alles"?" in deze selectie":""}.</div>`; }
+  const grens=plus(t,INST.dagen-1), meer=l.filter(x=>x.d>grens).length;
+  if(!TOONALLES) l=l.filter(x=>x.d<=grens);
+  const soort=FILTER==="training"?"trainingen":FILTER==="wedstrijd"?"wedstrijden":"trainingen en wedstrijden";
+  $("bereik").textContent=TOONALLES?`Alle ${soort}`:`${soort[0].toUpperCase()+soort.slice(1)} in de komende ${INST.dagen} dagen`;
+  if(!l.length){ $("lijst").innerHTML=`<div class="card leeg">Geen ${soort} ${TOONALLES?"gepland":"in de komende "+INST.dagen+" dagen"}.</div>`; }
   else{
     const wk={}; l.forEach(x=>{(wk[maandag(x.d)]??=[]).push(x)});
     $("lijst").innerHTML=Object.keys(wk).sort().map(mw=>{
@@ -285,13 +294,17 @@ function renderLijst(){
         </${ADMIN?"button":"div"}>`).join("")}</div></div>`}).join("")}</div>`;
     }).join("");
   }
-  $("voet").innerHTML=(oud?`<button class="knop" id="oud">${TOONOUD?"Verberg":"Toon"} eerdere (${oud})</button><br><br>`:"")+
+  $("voet").innerHTML=(meer||TOONALLES?`<button class="knop" id="allesknop">${TOONALLES?"Alleen komende "+INST.dagen+" dagen":"Toon ook later ("+meer+")"}</button><br><br>`:"")+(oud?`<button class="knop" id="oud">${TOONOUD?"Verberg":"Toon"} eerdere (${oud})</button><br><br>`:"")+
     `Verzamelen bij thuiswedstrijden in Rosmalen: 45 minuten voor de aanvang. Voor uitwedstrijden komt de vertrektijd erbij zodra die bekend is.`+
     (LIVE&&!ADMIN?` <a href="/?next=${encodeURIComponent(location.pathname)}">Beheer</a>`:"");
 }
 function render(){
   renderNu(); renderLijst();
-  $("fab").hidden=!ADMIN; $("kopieer").hidden=!ADMIN;
+  $("fab").hidden=!ADMIN;
+  document.querySelectorAll("#filter button").forEach(b=>b.classList.toggle("on",b.dataset.f===FILTER));
+  $("inst").innerHTML=ADMIN?`<div class="inst"><span>Standaard tonen:</span><input class="in" id="idagen" type="number" min="1" max="365" inputmode="numeric" value="${INST.dagen}" aria-label="Aantal dagen"><span>dagen,</span>
+    <select class="in" id="ifilter" aria-label="Standaard selectie">${[["alles","alles"],["training","trainingen"],["wedstrijd","wedstrijden"]].map(([k,l])=>`<option value="${k}" ${INST.filter===k?"selected":""}>${l}</option>`).join("")}</select>
+    <button class="knop" id="iopslaan">Opslaan</button></div>`:"";
   $("banner").innerHTML=LIVE?"":`<div class="dag" style="background:#2a2412;color:#f3d48a;font-size:13px;padding:9px 13px;margin-bottom:10px"><b>Voorbeeld.</b> Wijzigingen blijven in deze browser; er is nog niets in Supabase.</div>`;
 }
 
@@ -350,9 +363,12 @@ document.addEventListener("submit",async e=>{
 document.addEventListener("click",async e=>{
   const t=e.target;
   const it=t.closest(".it.ed"); if(it&&ADMIN){ openSheet(it.dataset.id); return; }
-  const fb=t.closest("#filter button"); if(fb){ FILTER=fb.dataset.f; document.querySelectorAll("#filter button").forEach(b=>b.classList.toggle("on",b===fb)); renderLijst(); return; }
+  const fb=t.closest("#filter button"); if(fb){ FILTER=fb.dataset.f; FILTERGEKOZEN=true; document.querySelectorAll("#filter button").forEach(b=>b.classList.toggle("on",b===fb)); renderLijst(); return; }
   if(t.id==="fab"){ openSheet(null); return; }
   if(t.id==="oud"){ TOONOUD=!TOONOUD; renderLijst(); return; }
+  if(t.id==="allesknop"){ TOONALLES=!TOONALLES; renderLijst(); return; }
+  if(t.id==="iopslaan"){ const n=Math.round(+$("idagen").value); if(!(n>=1&&n<=365)){ toast("Kies 1 tot 365 dagen",true); return; }
+    INST={dagen:n,filter:$("ifilter").value}; FILTER=INST.filter; FILTERGEKOZEN=false; TOONALLES=false; await bewaarInst(); render(); return; }
   if(t.id==="dicht"||t.id==="annuleer"||t.id==="ov"){ sluit(); return; }
   if(t.id==="del"){
     if(ARM!=="del"){ ARM="del"; t.textContent="Zeker?"; return; }
@@ -361,37 +377,32 @@ document.addEventListener("click",async e=>{
     if(await bewaar()){ sluit(); render(); } else ITEMS=JSON.parse(oud);
     return;
   }
-  if(t.id==="kopieer") kopieerWeek(t);
   const vb=t.closest("#ververs");
   if(vb&&!vb.classList.contains("draait")){ vb.classList.add("draait");
     try{ const u=new URL(location.href); u.searchParams.set("r",Date.now().toString(36)); location.replace(u.toString()); }catch(_){ location.reload(); } }
 });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("sheet").innerHTML) sluit(); });
 
-/* Tekst van de komende 7 dagen, om in de team-app te plakken */
-async function kopieerWeek(btn){
-  const t=vandaag(), eind=plus(t,6);
-  const l=sorteer(ITEMS.filter(x=>x.d>=t&&x.d<=eind));
-  const txt=l.length?"MO12-1 komende week\n"+l.map(x=>{
-    const v=verzamel(x);
-    return `${kort(x.d)} ${x.s}${x.e?"–"+x.e:""} ${x.afgelast?"AFGELAST ":""}${x.titel}${x.oefen?" (oefenwedstrijd)":""}${x.inhaal?" (inhaal)":""}${x.tenue?" · "+(x.tenue==="uit"?"UIT tenue":"THUIS tenue"):""}`+
-      (v?` · verzamelen ${v.t}${v.p?" "+v.p:""}`:x.aanw?` · aanwezig ${x.aanw}`:"")+(x.adres?` · ${x.adres}`:x.loc?` · ${x.loc}`:"")+(x.note?` · ${x.note}`:"");
-  }).join("\n"):"MO12-1: komende week geen trainingen of wedstrijden.";
-  try{ await navigator.clipboard.writeText(txt); btn.textContent="Gekopieerd"; }catch(e){ btn.textContent="Kopiëren lukt niet"; }
-  setTimeout(()=>btn.textContent="Kopieer deze week",1800);
+async function bewaarInst(){
+  if(LIVE){ if(!sb||!ADMIN) return;
+    const r=await sb.from(TABEL).upsert({id:"instellingen",data:INST,bijgewerkt:new Date().toISOString()},{onConflict:"id"});
+    toast(r.error?"Opslaan mislukt: "+r.error.message:"Weergave opgeslagen",!!r.error); return; }
+  try{localStorage.setItem(LS+"-inst",JSON.stringify(INST))}catch(e){} toast("Weergave opgeslagen (alleen deze browser)");
 }
+const zetInst=o=>{ if(o&&o.dagen>=1) INST={dagen:+o.dagen,filter:["alles","training","wedstrijd"].includes(o.filter)?o.filter:"alles"}; if(!FILTERGEKOZEN) FILTER=INST.filter; };
 
 /* ---------- laden ---------- */
 async function laad(){
   if(LIVE&&sb){
     try{
-      const r=await sb.from(TABEL).select("id,data").eq("id","items").maybeSingle();
-      if(!r.error&&r.data&&Array.isArray(r.data.data)) ITEMS=r.data.data;
+      const r=await sb.from(TABEL).select("id,data").in("id",["items","instellingen"]);
+      if(!r.error&&r.data) r.data.forEach(x=>{ if(x.id==="items"&&Array.isArray(x.data)) ITEMS=x.data; if(x.id==="instellingen") zetInst(x.data); });
       const s=await sb.auth.getSession();
       if(s.data&&s.data.session){ const q=await sb.rpc("mijn_rol"); ADMIN=q.data==="admin"; }
     }catch(e){}
   }else{
     try{ const raw=localStorage.getItem(LS); if(raw){ const o=JSON.parse(raw); if(Array.isArray(o)) ITEMS=o; } }catch(e){}
+    try{ const raw=localStorage.getItem(LS+"-inst"); if(raw) zetInst(JSON.parse(raw)); }catch(e){}
   }
 }
 // terug naar de app: opnieuw ophalen en "vandaag" opnieuw bepalen (ook na middernacht)
