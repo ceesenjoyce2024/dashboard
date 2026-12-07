@@ -229,7 +229,7 @@ function tijdRegel(x){
   const v=verzamel(x), r=[];
   if(v) r.push(`Verzamelen <b>${esc(v.t)}</b>${v.p?" bij "+esc(v.p):""}`);
   else if(x.type==="wedstrijd") r.push(`Vertrektijd volgt`);
-  if(x.aanw&&!(v&&x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||""))) r.push(`Aanwezig in de ${x.zaal?"hal":"club"} <b>${esc(x.aanw)}</b>`);
+  if(x.aanw&&!(v&&x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||""))) r.push(`Aanwezig ${x.zaal?"in de hal":"op de club"} <b>${esc(x.aanw)}</b>`);
   return r.join(" · ");
 }
 const sorteer=a=>a.slice().sort((p,q)=>(p.d+p.s).localeCompare(q.d+q.s));
