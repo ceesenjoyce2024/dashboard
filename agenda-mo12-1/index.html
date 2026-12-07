@@ -193,8 +193,8 @@ const STD=[
     if(k>="2027-04-24"&&k<="2027-05-02") continue;
     if(["2027-03-29","2027-05-05","2027-05-17"].includes(k)) continue;   // Paasmaandag, Bevrijdingsdag, Pinkstermaandag
     const w=d.getDay();
-    if(w===1) STD.push({d:k,s:"17:30",e:"19:00",type:"training",titel:"Training",loc:"Veld, MHC Rosmalen",adres:R});
-    if(w===3) STD.push({d:k,s:"16:15",e:"17:45",type:"training",titel:"Training",loc:"Veld, MHC Rosmalen",adres:R});
+    if(w===1) STD.push({d:k,s:"17:30",e:"19:00",type:"training",titel:"Training",loc:"Veld 1",adres:R});
+    if(w===3) STD.push({d:k,s:"16:15",e:"17:45",type:"training",titel:"Training",loc:"Veld 2",adres:R});
   } })();
 STD.forEach((x,i)=>x.id="s"+(i+1));
 
