@@ -244,11 +244,14 @@ function plekRegel(x){
 }
 /* Zaalspeeldag: twee wedstrijden in dezelfde hal. Vertrek en aanwezig gelden voor de eerste; bij de tweede zijn we er al. */
 const zaalVervolg=x=>x.zaal&&x.type==="wedstrijd"&&ITEMS.some(y=>y!==x&&y.zaal&&y.type==="wedstrijd"&&!y.afgelast&&y.d===x.d&&y.s<x.s);
+/* uitwedstrijden (en zaalspeeldagen): standaard vertrek vanaf de carpool Zandverstuiving, tenzij anders ingevuld */
+const carpool=x=>x.verzPlek?"bij "+esc(x.verzPlek):"op de carpool Zandverstuiving";
 function tijdRegel(x){
   if(zaalVervolg(x)) return "";
   const v=verzamel(x), r=[];
   const uitVeld=x.type==="wedstrijd"&&x.hv==="uit"&&!x.zaal;
-  if(v) r.push(`${uitVeld?"Vertrek":"Verzamelen"} <b>${esc(v.t)}</b>${v.p?" bij "+esc(v.p):""}`);
+  if(uitVeld) r.push(v?`Vertrek <b>${esc(v.t)}</b> ${carpool(x)}`:`Vertrektijd volgt ${carpool(x)}`);
+  else if(v) r.push(`Verzamelen <b>${esc(v.t)}</b>${v.p?" bij "+esc(v.p):""}`);
   else if(x.type==="wedstrijd") r.push(`Vertrektijd volgt`);
   /* uit op het veld: iedereen is er al bij vertrek, dus geen aparte aanwezigheidstijd */
   if(x.aanw&&!uitVeld&&!(v&&x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||""))) r.push(`Aanwezig ${x.zaal?"in de hal":"op de club"} <b>${esc(x.aanw)}</b>`);
@@ -272,7 +275,7 @@ function spInfo(g){
 }
 function spPlek(i){ const a=i.adres?`<a href="${esc(kaart(i.adres))}" target="_blank" rel="noopener">${esc(i.adres)}</a>`:""; return [i.loc?esc(i.loc):"",a].filter(Boolean).join(" · "); }
 /* zaalspeeldag: de vertrektijd van de eerste wedstrijd is de tijd die telt */
-function spTijd(i){ return i.eerste.verz?(i.eerste.verzPlek?`Vertrek bij ${esc(i.eerste.verzPlek)}`:""):"Vertrektijd volgt"; }
+function spTijd(i){ return i.eerste.verz?`Vertrek ${carpool(i.eerste)}`:`Vertrektijd volgt ${carpool(i.eerste)}`; }
 function spLabels(i){ return `<div class="lbs"><span class="lb z">Zaal</span>${i.tenue?`<span class="lb ten">${i.tenue==="uit"?"UIT tenue":"THUIS tenue"}</span>`:""}</div>`; }
 function spRijen(g){ return g.l.map(y=>`<${ADMIN?`button type="button" class="wr ed${y.afgelast?" af":""}" data-id="${esc(y.id)}"`:`div class="wr${y.afgelast?" af":""}"`}><b>${esc(y.s)}</b><span>${esc(y.titel)}${y.afgelast?"<small>Afgelast</small>":y.note?`<small>${esc(y.note)}</small>`:""}</span></${ADMIN?"button":"div"}>`).join(""); }
 const sorteer=a=>a.slice().sort((p,q)=>(p.d+p.s).localeCompare(q.d+q.s));
@@ -364,7 +367,7 @@ function openSheet(id){
     ${veld("Titel","titel",x.titel,"text",'required placeholder="bijv. MO12-1 – Nuenen MO12-1"')}
     ${veld("Datum","d",x.d,"date","required")}
     <div class="fr">${veld("Begin","s",x.s,"time","required")}${veld("Einde (optioneel)","e",x.e,"time")}</div>
-    <div class="fr">${veld("Verzamelen / vertrek","verz",x.verz,"time")}${veld("Waar verzamelen","verzPlek",x.verzPlek,"text",'placeholder="bijv. parkeerplaats club"')}</div>
+    <div class="fr">${veld("Verzamelen / vertrek","verz",x.verz,"time")}${veld("Waar verzamelen","verzPlek",x.verzPlek,"text",'placeholder="leeg = carpool Zandverstuiving (uit)"')}</div>
     <p class="hint">Leeg bij een thuiswedstrijd in Rosmalen: dan staat er automatisch 45 min vooraf.</p>
     <div class="fr">${veld("Aanwezig ter plaatse","aanw",x.aanw,"time")}${veld("Veld / zaal","loc",x.loc)}</div>
     ${veld("Speeldag nr (zaal)","sd",x.sd,"number",'min="1" max="20" inputmode="numeric"')}
