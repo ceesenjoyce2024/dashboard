@@ -240,7 +240,7 @@ function plekRegel(x){
 /* Zaalspeeldag: twee wedstrijden in dezelfde hal. Vertrek en aanwezig gelden voor de eerste; bij de tweede zijn we er al. */
 const zaalVervolg=x=>x.zaal&&x.type==="wedstrijd"&&ITEMS.some(y=>y!==x&&y.zaal&&y.type==="wedstrijd"&&!y.afgelast&&y.d===x.d&&y.s<x.s);
 function tijdRegel(x){
-  if(zaalVervolg(x)) return `Aansluitend, we zijn al in de hal`;
+  if(zaalVervolg(x)) return "";
   const v=verzamel(x), r=[];
   if(v) r.push(`Verzamelen <b>${esc(v.t)}</b>${v.p?" bij "+esc(v.p):""}`);
   else if(x.type==="wedstrijd") r.push(`Vertrektijd volgt`);
