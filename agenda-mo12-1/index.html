@@ -100,7 +100,7 @@ h3.wk{font-size:13px;font-weight:700;color:var(--mut);margin:24px 4px 8px;displa
   <div class="seg" id="filter" role="tablist">
     <button data-f="alles" class="on">Alles</button><button data-f="training">Trainingen</button><button data-f="wedstrijd">Wedstrijden</button>
   </div>
-  <button class="knop" id="kopieer">Kopieer deze week</button>
+  <button class="knop" id="kopieer" hidden>Kopieer deze week</button>
 </div>
 <div id="lijst"></div>
 <p class="voet" id="voet"></p>
@@ -281,7 +281,7 @@ function renderLijst(){
 }
 function render(){
   renderNu(); renderLijst();
-  $("fab").hidden=!ADMIN;
+  $("fab").hidden=!ADMIN; $("kopieer").hidden=!ADMIN;
   $("banner").innerHTML=LIVE?"":`<div class="dag" style="background:#2a2412;color:#f3d48a;font-size:13px;padding:9px 13px;margin-bottom:10px"><b>Voorbeeld.</b> Wijzigingen blijven in deze browser; er is nog niets in Supabase.</div>`;
 }
 
