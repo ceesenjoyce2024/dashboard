@@ -387,7 +387,7 @@ function openSheet(id){
     <div class="fr" data-g="na" ${x.type==="activiteit"?"hidden":""}>${veld("Verzamelen / vertrek","verz",x.verz,"time")}${veld("Waar verzamelen","verzPlek",x.verzPlek,"text",'placeholder="leeg = carpool Zandverstuiving (uit)"')}</div>
     <p class="hint" data-g="na" ${x.type==="activiteit"?"hidden":""}>Leeg bij een thuiswedstrijd in Rosmalen: dan staat er automatisch 45 min vooraf.</p>
     <div class="fr" data-g="na" ${x.type==="activiteit"?"hidden":""}>${veld("Aanwezig ter plaatse","aanw",x.aanw,"time")}${veld("Veld / zaal","loc",x.loc)}</div>
-    <div id="sdV" ${x.type==="wedstrijd"?"":"hidden"}>${veld("Speeldag nr (zaal)","sd",x.sd,"number",'min="1" max="20" inputmode="numeric"')}</div>
+    <div id="sdV" ${x.type==="wedstrijd"&&x.zaal?"":"hidden"}>${veld("Speeldag nr (zaal)","sd",x.sd,"number",'min="1" max="20" inputmode="numeric"')}</div>
     <label class="f"><span id="adresL">${x.type==="activiteit"?"Locatie":"Adres"}</span><input class="in" name="adres" type="text" value="${esc(x.adres??"")}" placeholder="straat + plaats (voor de kaartlink)"></label>
     <label class="f"><span>Opmerking voor speelsters</span><textarea class="in" name="note" rows="2" placeholder="bijv. scheenbeschermers en bidon mee">${esc(x.note||"")}</textarea></label>
     <div class="chk">
@@ -411,7 +411,11 @@ async function bewaar(){
   }
   try{localStorage.setItem(LS,JSON.stringify(ITEMS))}catch(e){} toast("Opgeslagen (alleen deze browser)"); return true;
 }
-document.addEventListener("change",e=>{ if(e.target.name==="type"&&e.target.form&&e.target.form.id==="frm") { const w=e.target.value==="wedstrijd", act=e.target.value==="activiteit"; $("tenueV").hidden=!w; $("hvV").hidden=!w; $("sdV").hidden=!w;
+/* Zaal, Inhaal en Oefen sluiten elkaar uit; speeldagnummer alleen bij een zaalwedstrijd */
+document.addEventListener("change",e=>{ const fm=e.target.form; if(!fm||fm.id!=="frm"||!["zaal","inhaal","oefen"].includes(e.target.name)) return;
+  if(e.target.checked) ["zaal","inhaal","oefen"].forEach(n=>{ if(n!==e.target.name) fm[n].checked=false; });
+  $("sdV").hidden=!(fm.type.value==="wedstrijd"&&fm.zaal.checked); });
+document.addEventListener("change",e=>{ if(e.target.name==="type"&&e.target.form&&e.target.form.id==="frm") { const w=e.target.value==="wedstrijd", act=e.target.value==="activiteit"; $("tenueV").hidden=!w; $("hvV").hidden=!w; $("sdV").hidden=!(w&&e.target.form.zaal.checked);
     document.querySelectorAll('#frm [data-g="w"]').forEach(el=>el.hidden=!w); document.querySelectorAll('#frm [data-g="na"]').forEach(el=>el.hidden=act); $("adresL").textContent=act?"Locatie":"Adres";
     const fm=e.target.form; if(e.target.value==="activiteit"){ fm.zaal.checked=false; if(fm.titel.value==="Zaaltraining") fm.titel.value=""; } } });
 document.addEventListener("submit",async e=>{
@@ -420,6 +424,7 @@ document.addEventListener("submit",async e=>{
   ["type","hv","titel","d","s","e","verz","verzPlek","aanw","loc","adres","note","tenue","sd"].forEach(k=>{const v=(f.get(k)||"").toString().trim(); if(v) o[k]=v;});
   ["zaal","inhaal","oefen","afgelast"].forEach(k=>{ if(f.get(k)) o[k]=1; });
   if(o.type!=="wedstrijd"){ delete o.hv; delete o.tenue; delete o.oefen; delete o.inhaal; delete o.sd; }
+  if(!o.zaal) delete o.sd;
   if(o.type==="activiteit"){ delete o.verz; delete o.verzPlek; delete o.aanw; delete o.loc; delete o.zaal; }
   const oud=JSON.stringify(ITEMS);
   if(id){ const i=ITEMS.findIndex(x=>x.id===id); ITEMS[i]={id,...o}; }
