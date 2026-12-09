@@ -60,7 +60,7 @@ header.top:has(.admin-terug) .ververs{margin-left:8px}
 .lb.i{background:#f3d48a;color:#3a2a00}
 .lb.x{background:rgba(255,92,92,.18);color:var(--bad)}
 .lb.a{background:rgba(255,120,180,.18);color:#ff9cc8}
-.lb.ten{background:#fff;color:var(--navy)}
+.lb.ten{background:#fff;color:var(--navy);white-space:normal}
 .lbs{display:flex;flex-wrap:wrap;gap:5px}
 </style>
 </head>
@@ -229,7 +229,7 @@ const vandaag=()=>iso(new Date());
 /* Thuis op ons eigen veld in Rosmalen: altijd 45 min vooraf verzamelen. Anders wat er is ingevuld. */
 /* thuis op ons eigen veld: geen adres nodig (of het clubadres), geen zaal */
 const opClub=x=>x.type==="wedstrijd"&&x.hv==="thuis"&&!x.zaal&&(!x.adres||/jos de letterlaan/i.test(x.adres));
-const TENUE={thuis:"THUIS tenue",uit:"UIT tenue",beide:"THUIS + UIT tenue mee"};
+const TENUE={thuis:"THUIS tenue",uit:"UIT tenue",thuisplus:"THUIS tenue aan + UIT tenue meenemen",uitplus:"UIT tenue aan + THUIS tenue meenemen",beide:"THUIS tenue aan + UIT tenue meenemen"};
 function verzamel(x){
   if(x.type==="activiteit") return x.verz?{t:x.verz,p:x.verzPlek||""}:null;
   if(x.type!=="wedstrijd") return null;
@@ -392,7 +392,7 @@ function openSheet(id){
       <label data-g="w" ${x.type==="wedstrijd"?"":"hidden"}><input type="checkbox" name="oefen" ${x.oefen?"checked":""}> Oefenwedstrijd</label>
       <label><input type="checkbox" name="afgelast" ${x.afgelast?"checked":""}> Afgelast</label>
     </div>
-    <label class="f" id="tenueV" ${x.type==="wedstrijd"?"":"hidden"}><span>Tenue</span><select class="in" name="tenue"><option value="">–</option><option value="thuis" ${x.tenue==="thuis"?"selected":""}>THUIS tenue</option><option value="uit" ${x.tenue==="uit"?"selected":""}>UIT tenue</option><option value="beide" ${x.tenue==="beide"?"selected":""}>THUIS + UIT tenue meenemen</option></select></label>
+    <label class="f" id="tenueV" ${x.type==="wedstrijd"?"":"hidden"}><span>Tenue</span><select class="in" name="tenue"><option value="">–</option><option value="thuis" ${x.tenue==="thuis"?"selected":""}>THUIS tenue</option><option value="uit" ${x.tenue==="uit"?"selected":""}>UIT tenue</option><option value="thuisplus" ${x.tenue==="thuisplus"||x.tenue==="beide"?"selected":""}>THUIS aan + UIT meenemen</option><option value="uitplus" ${x.tenue==="uitplus"?"selected":""}>UIT aan + THUIS meenemen</option></select></label>
     <div class="acts">${id?`<button type="button" class="knop del" id="del">Verwijder</button>`:""}<button type="button" class="knop" id="annuleer">Annuleer</button><button class="knop pri">Opslaan</button></div>
   </form></div>`;
 }
