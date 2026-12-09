@@ -373,7 +373,7 @@ function render(){
 /* ---------- bewerken ---------- */
 function veld(l,n,v,type="text",extra=""){return `<label class="f"><span>${l}</span><input class="in" name="${n}" type="${type}" value="${esc(v??"")}" ${extra}></label>`}
 function openSheet(id){
-  const x=id?ITEMS.find(i=>i.id===id):{d:vandaag(),s:"",type:"training",zaal:1,titel:"Zaaltraining"};
+  const x=id?ITEMS.find(i=>i.id===id):{d:vandaag(),s:"",type:"training"};
   if(!x) return; ARM=null;
   $("sheet").innerHTML=`<div class="ov" id="ov"><form class="sh" id="frm" data-id="${esc(id||"")}">
     <h4>${id?"Wijzigen":"Toevoegen"}<button type="button" id="dicht" aria-label="Sluiten">×</button></h4>
