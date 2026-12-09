@@ -59,6 +59,7 @@ header.top:has(.admin-terug) .ververs{margin-left:8px}
 .lb.z{background:rgba(185,156,255,.16);color:var(--zaal)}
 .lb.i{background:#f3d48a;color:#3a2a00}
 .lb.x{background:rgba(255,92,92,.18);color:var(--bad)}
+.lb.a{background:rgba(255,120,180,.18);color:#ff9cc8}
 .lb.ten{background:#fff;color:var(--navy)}
 .lbs{display:flex;flex-wrap:wrap;gap:5px}
 </style>
@@ -209,7 +210,7 @@ let sb=null; if(LIVE){try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e
 let ITEMS=JSON.parse(JSON.stringify(STD)), ADMIN=!LIVE, FILTER="alles", TOONOUD=false, TOONALLES=false, FILTERGEKOZEN=false, INST={dagen:14,filter:"alles",nu:true}, ARM=null;
 /* Alles = alles; Wedstrijden = competitie (zonder oefenwedstrijden); Oefenwedstrijden apart */
 const past=x=>FILTER==="alles"||(FILTER==="training"&&x.type==="training")||(FILTER==="wedstrijd"&&x.type==="wedstrijd"&&!x.oefen)||(FILTER==="oefen"&&x.type==="wedstrijd"&&!!x.oefen);
-const SOORT={alles:"trainingen en wedstrijden",training:"trainingen",wedstrijd:"wedstrijden",oefen:"oefenwedstrijden"};
+const SOORT={alles:"trainingen, wedstrijden en activiteiten",training:"trainingen",wedstrijd:"wedstrijden",oefen:"oefenwedstrijden"};
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -227,6 +228,7 @@ const vandaag=()=>iso(new Date());
 
 /* Thuis op ons eigen veld in Rosmalen: altijd 45 min vooraf verzamelen. Anders wat er is ingevuld. */
 function verzamel(x){
+  if(x.type==="activiteit") return x.verz?{t:x.verz,p:x.verzPlek||""}:null;
   if(x.type!=="wedstrijd") return null;
   if(x.verz) return {t:x.verz,p:x.verzPlek||""};
   if(x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||"")) return {t:min(x.s,45),p:"MHC Rosmalen"};
@@ -236,7 +238,7 @@ const kaart=a=>a?`https://www.google.com/maps/search/?api=1&query=${encodeURICom
 function labels(x){
   let h="";
   if(x.afgelast) h+=`<span class="lb x">Afgelast</span>`;
-  h+=x.type==="wedstrijd"?`<span class="lb w">Wedstrijd${x.hv?" "+(x.hv==="thuis"?"thuis":"uit"):""}</span>`:`<span class="lb t">Training</span>`;
+  h+=x.type==="wedstrijd"?`<span class="lb w">Wedstrijd${x.hv?" "+(x.hv==="thuis"?"thuis":"uit"):""}</span>`:x.type==="activiteit"?`<span class="lb a">Activiteit</span>`:`<span class="lb t">Training</span>`;
   if(x.zaal) h+=`<span class="lb z">Zaal</span>`;
   if(x.oefen) h+=`<span class="lb i">Oefen</span>`;
   if(x.tenue) h+=`<span class="lb ten">${x.tenue==="uit"?"UIT tenue":"THUIS tenue"}</span>`;
@@ -290,7 +292,7 @@ const opDag=d=>sorteer(ITEMS.filter(x=>x.d===d));
 function dagKaart(d,naam){
   const l=opDag(d);
   const kop=`<h2><b>${naam}</b><span>${lang(d)}</span></h2>`;
-  if(!l.length) return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}<div class="vrij">Vrij</div><p>Geen training en geen wedstrijd.</p></div>`;
+  if(!l.length) return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}<div class="vrij">Vrij</div><p>Geen training, wedstrijd of activiteit.</p></div>`;
   return `<div class="dag${naam==="Vandaag"?" vandaag":""}">${kop}${groepeer(l).map(x=>x.sp?(i=>`<div class="hit sp">
     ${spLabels(i)}
     <div class="tijd" style="margin-top:8px">${esc(i.eerste.verz||i.eerste.s)} <small>${i.eerste.verz?"vertrek":""}</small></div>
@@ -369,8 +371,8 @@ function openSheet(id){
   $("sheet").innerHTML=`<div class="ov" id="ov"><form class="sh" id="frm" data-id="${esc(id||"")}">
     <h4>${id?"Wijzigen":"Toevoegen"}<button type="button" id="dicht" aria-label="Sluiten">×</button></h4>
     <div class="fr">
-      <label class="f"><span>Soort</span><select class="in" name="type"><option value="training" ${x.type==="training"?"selected":""}>Training</option><option value="wedstrijd" ${x.type==="wedstrijd"?"selected":""}>Wedstrijd</option></select></label>
-      <label class="f"><span>Thuis / uit</span><select class="in" name="hv"><option value="">–</option><option value="thuis" ${x.hv==="thuis"?"selected":""}>Thuis</option><option value="uit" ${x.hv==="uit"?"selected":""}>Uit</option></select></label>
+      <label class="f"><span>Soort</span><select class="in" name="type"><option value="training" ${x.type==="training"?"selected":""}>Training</option><option value="wedstrijd" ${x.type==="wedstrijd"?"selected":""}>Wedstrijd</option><option value="activiteit" ${x.type==="activiteit"?"selected":""}>Activiteit</option></select></label>
+      <label class="f" id="hvV" ${x.type==="wedstrijd"?"":"hidden"}><span>Thuis / uit</span><select class="in" name="hv"><option value="">–</option><option value="thuis" ${x.hv==="thuis"?"selected":""}>Thuis</option><option value="uit" ${x.hv==="uit"?"selected":""}>Uit</option></select></label>
     </div>
     ${veld("Titel","titel",x.titel,"text",'required placeholder="bijv. MO12-1 – Nuenen MO12-1"')}
     ${veld("Datum","d",x.d,"date","required")}
@@ -378,7 +380,7 @@ function openSheet(id){
     <div class="fr">${veld("Verzamelen / vertrek","verz",x.verz,"time")}${veld("Waar verzamelen","verzPlek",x.verzPlek,"text",'placeholder="leeg = carpool Zandverstuiving (uit)"')}</div>
     <p class="hint">Leeg bij een thuiswedstrijd in Rosmalen: dan staat er automatisch 45 min vooraf.</p>
     <div class="fr">${veld("Aanwezig ter plaatse","aanw",x.aanw,"time")}${veld("Veld / zaal","loc",x.loc)}</div>
-    ${veld("Speeldag nr (zaal)","sd",x.sd,"number",'min="1" max="20" inputmode="numeric"')}
+    <div id="sdV" ${x.type==="wedstrijd"?"":"hidden"}>${veld("Speeldag nr (zaal)","sd",x.sd,"number",'min="1" max="20" inputmode="numeric"')}</div>
     ${veld("Adres","adres",x.adres,"text",'placeholder="straat + plaats (voor de kaartlink)"')}
     <label class="f"><span>Opmerking voor speelsters</span><textarea class="in" name="note" rows="2">${esc(x.note||"")}</textarea></label>
     <div class="chk">
@@ -402,13 +404,14 @@ async function bewaar(){
   }
   try{localStorage.setItem(LS,JSON.stringify(ITEMS))}catch(e){} toast("Opgeslagen (alleen deze browser)"); return true;
 }
-document.addEventListener("change",e=>{ if(e.target.name==="type"&&e.target.form&&e.target.form.id==="frm") $("tenueV").hidden=e.target.value!=="wedstrijd"; });
+document.addEventListener("change",e=>{ if(e.target.name==="type"&&e.target.form&&e.target.form.id==="frm") { const w=e.target.value==="wedstrijd"; $("tenueV").hidden=!w; $("hvV").hidden=!w; $("sdV").hidden=!w;
+    const fm=e.target.form; if(e.target.value==="activiteit"){ fm.zaal.checked=false; if(fm.titel.value==="Zaaltraining") fm.titel.value=""; } } });
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="frm") return; e.preventDefault();
   const f=new FormData(e.target), id=e.target.dataset.id, o={};
   ["type","hv","titel","d","s","e","verz","verzPlek","aanw","loc","adres","note","tenue","sd"].forEach(k=>{const v=(f.get(k)||"").toString().trim(); if(v) o[k]=v;});
   ["zaal","inhaal","oefen","afgelast"].forEach(k=>{ if(f.get(k)) o[k]=1; });
-  if(o.type==="training"){ delete o.hv; delete o.tenue; delete o.oefen; }
+  if(o.type!=="wedstrijd"){ delete o.hv; delete o.tenue; delete o.oefen; delete o.inhaal; delete o.sd; }
   const oud=JSON.stringify(ITEMS);
   if(id){ const i=ITEMS.findIndex(x=>x.id===id); ITEMS[i]={id,...o}; }
   else ITEMS.push({id:"n"+Date.now().toString(36),...o});
