@@ -229,6 +229,7 @@ const vandaag=()=>iso(new Date());
 /* Thuis op ons eigen veld in Rosmalen: altijd 45 min vooraf verzamelen. Anders wat er is ingevuld. */
 /* thuis op ons eigen veld: geen adres nodig (of het clubadres), geen zaal */
 const opClub=x=>x.type==="wedstrijd"&&x.hv==="thuis"&&!x.zaal&&(!x.adres||/jos de letterlaan/i.test(x.adres));
+const TENUE={thuis:"THUIS tenue",uit:"UIT tenue",beide:"THUIS + UIT tenue mee"};
 function verzamel(x){
   if(x.type==="activiteit") return x.verz?{t:x.verz,p:x.verzPlek||""}:null;
   if(x.type!=="wedstrijd") return null;
@@ -243,7 +244,7 @@ function labels(x){
   h+=x.type==="wedstrijd"?`<span class="lb w">Wedstrijd${x.hv?" "+(x.hv==="thuis"?"thuis":"uit"):""}</span>`:x.type==="activiteit"?`<span class="lb a">Activiteit</span>`:`<span class="lb t">Training</span>`;
   if(x.zaal) h+=`<span class="lb z">Zaal</span>`;
   if(x.oefen) h+=`<span class="lb i">Oefen</span>`;
-  if(x.tenue) h+=`<span class="lb ten">${x.tenue==="uit"?"UIT tenue":"THUIS tenue"}</span>`;
+  if(x.tenue) h+=`<span class="lb ten">${TENUE[x.tenue]||""}</span>`;
   if(x.inhaal) h+=`<span class="lb i">Inhaal</span>`;
   return `<div class="lbs">${h}</div>`;
 }
@@ -285,7 +286,7 @@ function spInfo(g){
 function spPlek(i){ const a=i.adres?`<a href="${esc(kaart(i.adres))}" target="_blank" rel="noopener">${esc(i.adres)}</a>`:""; return [i.loc?esc(i.loc):"",a].filter(Boolean).join(" · "); }
 /* zaalspeeldag: de vertrektijd van de eerste wedstrijd is de tijd die telt */
 function spTijd(i){ return i.eerste.verz?`Vertrek <b>${esc(i.eerste.verz)} uur</b> ${carpool(i.eerste)}`:`Vertrektijd volgt · ${carpool(i.eerste)}`; }
-function spLabels(i){ return `<div class="lbs"><span class="lb z">Zaal</span>${i.tenue?`<span class="lb ten">${i.tenue==="uit"?"UIT tenue":"THUIS tenue"}</span>`:""}</div>`; }
+function spLabels(i){ return `<div class="lbs"><span class="lb z">Zaal</span>${i.tenue?`<span class="lb ten">${TENUE[i.tenue]||""}</span>`:""}</div>`; }
 function spRijen(g){ return g.l.map(y=>`<${ADMIN?`button type="button" class="wr ed${y.afgelast?" af":""}" data-id="${esc(y.id)}"`:`div class="wr${y.afgelast?" af":""}"`}><b>${esc(y.s)}</b><span>${esc(y.titel)}${y.afgelast?"<small>Afgelast</small>":y.note?`<small>${esc(y.note)}</small>`:""}</span></${ADMIN?"button":"div"}>`).join(""); }
 const sorteer=a=>a.slice().sort((p,q)=>(p.d+p.s).localeCompare(q.d+q.s));
 const opDag=d=>sorteer(ITEMS.filter(x=>x.d===d));
@@ -384,14 +385,14 @@ function openSheet(id){
     <div class="fr" data-g="na" ${x.type==="activiteit"?"hidden":""}>${veld("Aanwezig ter plaatse","aanw",x.aanw,"time")}${veld("Veld / zaal","loc",x.loc)}</div>
     <div id="sdV" ${x.type==="wedstrijd"?"":"hidden"}>${veld("Speeldag nr (zaal)","sd",x.sd,"number",'min="1" max="20" inputmode="numeric"')}</div>
     <label class="f"><span id="adresL">${x.type==="activiteit"?"Locatie":"Adres"}</span><input class="in" name="adres" type="text" value="${esc(x.adres??"")}" placeholder="straat + plaats (voor de kaartlink)"></label>
-    <label class="f"><span>Opmerking voor speelsters</span><textarea class="in" name="note" rows="2">${esc(x.note||"")}</textarea></label>
+    <label class="f"><span>Opmerking voor speelsters</span><textarea class="in" name="note" rows="2" placeholder="bijv. scheenbeschermers en bidon mee">${esc(x.note||"")}</textarea></label>
     <div class="chk">
       <label data-g="na" ${x.type==="activiteit"?"hidden":""}><input type="checkbox" name="zaal" ${x.zaal?"checked":""}> Zaal</label>
       <label data-g="w" ${x.type==="wedstrijd"?"":"hidden"}><input type="checkbox" name="inhaal" ${x.inhaal?"checked":""}> Inhaalwedstrijd</label>
       <label data-g="w" ${x.type==="wedstrijd"?"":"hidden"}><input type="checkbox" name="oefen" ${x.oefen?"checked":""}> Oefenwedstrijd</label>
       <label><input type="checkbox" name="afgelast" ${x.afgelast?"checked":""}> Afgelast</label>
     </div>
-    <label class="f" id="tenueV" ${x.type==="wedstrijd"?"":"hidden"}><span>Tenue</span><select class="in" name="tenue"><option value="">–</option><option value="thuis" ${x.tenue==="thuis"?"selected":""}>THUIS tenue</option><option value="uit" ${x.tenue==="uit"?"selected":""}>UIT tenue</option></select></label>
+    <label class="f" id="tenueV" ${x.type==="wedstrijd"?"":"hidden"}><span>Tenue</span><select class="in" name="tenue"><option value="">–</option><option value="thuis" ${x.tenue==="thuis"?"selected":""}>THUIS tenue</option><option value="uit" ${x.tenue==="uit"?"selected":""}>UIT tenue</option><option value="beide" ${x.tenue==="beide"?"selected":""}>THUIS + UIT tenue meenemen</option></select></label>
     <div class="acts">${id?`<button type="button" class="knop del" id="del">Verwijder</button>`:""}<button type="button" class="knop" id="annuleer">Annuleer</button><button class="knop pri">Opslaan</button></div>
   </form></div>`;
 }
