@@ -131,15 +131,19 @@ h3.wk{font-size:13px;font-weight:700;color:var(--mut);margin:24px 4px 8px;displa
 <style>
 /* ---------- Bewerken (alleen beheerder) ---------- */
 #sheet:empty{display:none}
-.ov{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:flex-end;justify-content:center}
-.sh{background:var(--card);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.ov{position:fixed;inset:0;z-index:20;overflow:hidden;touch-action:pan-y;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--card);width:100%;max-width:620px;max-height:92vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 .sh h4{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
 .sh h4 button{border:0;background:none;font-size:24px;color:var(--mut);width:44px;height:44px}
 .fr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .fr.drie{grid-template-columns:repeat(3,minmax(0,1fr))}
 .f{display:block;margin-bottom:10px}
 .f span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
-.in{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:16px;min-height:44px}
+/* iOS geeft datum/tijd-velden een eigen breedte: strak binnen de kolom houden */
+.sh .f,.sh .fr>*{min-width:0;max-width:100%}
+input.in[type=date],input.in[type=time]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+input.in::-webkit-date-and-time-value{text-align:left}
+.in{width:100%;max-width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:16px;min-height:44px}
 .in:focus{outline:2px solid var(--or);outline-offset:1px}
 .chk{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 14px}
 .chk label{display:flex;gap:8px;align-items:center;min-height:44px}
