@@ -227,11 +227,13 @@ const maandag=s=>{const d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return i
 const vandaag=()=>iso(new Date());
 
 /* Thuis op ons eigen veld in Rosmalen: altijd 45 min vooraf verzamelen. Anders wat er is ingevuld. */
+/* thuis op ons eigen veld: geen adres nodig (of het clubadres), geen zaal */
+const opClub=x=>x.type==="wedstrijd"&&x.hv==="thuis"&&!x.zaal&&(!x.adres||/jos de letterlaan/i.test(x.adres));
 function verzamel(x){
   if(x.type==="activiteit") return x.verz?{t:x.verz,p:x.verzPlek||""}:null;
   if(x.type!=="wedstrijd") return null;
   if(x.verz) return {t:x.verz,p:x.verzPlek||""};
-  if(x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||"")) return {t:min(x.s,45),p:"MHC Rosmalen"};
+  if(opClub(x)) return {t:min(x.s,45),p:"MHC Rosmalen"};
   return null;
 }
 const kaart=a=>a?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`:"";
@@ -246,7 +248,7 @@ function labels(x){
   return `<div class="lbs">${h}</div>`;
 }
 function plekRegel(x){
-  const a=x.adres?`<a href="${esc(kaart(x.adres))}" target="_blank" rel="noopener">${esc(x.adres)}</a>`:"";
+  const a=x.adres&&!/jos de letterlaan/i.test(x.adres)?`<a href="${esc(kaart(x.adres))}" target="_blank" rel="noopener">${esc(x.adres)}</a>`:"";
   return [x.loc?esc(x.loc):"",a].filter(Boolean).join(" · ");
 }
 /* Zaalspeeldag: twee wedstrijden in dezelfde hal. Vertrek en aanwezig gelden voor de eerste; bij de tweede zijn we er al. */
@@ -261,7 +263,7 @@ function tijdRegel(x){
   else if(v) r.push(`Verzamelen <b>${esc(v.t)}</b>${v.p?" bij "+esc(v.p):""}`);
   else if(x.type==="wedstrijd") r.push(`Vertrektijd volgt`);
   /* uit op het veld: iedereen is er al bij vertrek, dus geen aparte aanwezigheidstijd */
-  if(x.aanw&&!uitVeld&&!(v&&x.hv==="thuis"&&/jos de letterlaan/i.test(x.adres||""))) r.push(`Aanwezig ${x.zaal?"in de hal":"op de club"} <b>${esc(x.aanw)}</b>`);
+  if(x.aanw&&!uitVeld&&!(v&&opClub(x))) r.push(`Aanwezig ${x.zaal?"in de hal":"op de club"} <b>${esc(x.aanw)}</b>`);
   return r.join(" · ");
 }
 /* Zaalspeeldag: twee (of meer) zaalwedstrijden op één dag in dezelfde hal worden één blok */
