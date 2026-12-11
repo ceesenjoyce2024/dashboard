@@ -17,8 +17,8 @@
   var els = null;
 
   var CSS =
-    ".verloop-btn{padding:4px 10px;border-radius:999px;border:1px solid var(--sand-dark);background:var(--sand-light);color:var(--text);font-size:12px;font-weight:500;cursor:pointer;font-family:var(--sans);margin-right:8px}" +
-    ".verloop-btn:hover{background:var(--game-accent-light,var(--sand))}" +
+    ".verloop-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:8px;border:none;background:var(--game-accent,#3B6D11);color:var(--header-text,#fff);cursor:pointer;flex-shrink:0}" +
+    ".verloop-btn:hover{opacity:.85}" +
     ".sv-bg{display:none;position:fixed;inset:0;background:rgba(60,58,30,.45);z-index:200;align-items:center;justify-content:center;padding:1rem}" +
     ".sv-bg.open{display:flex}" +
     ".sv-box{background:var(--card-bg);border:1px solid var(--sand-dark);border-radius:16px;width:100%;max-width:680px;max-height:94vh;overflow:auto;padding:16px;color:var(--text);font-family:var(--sans)}" +

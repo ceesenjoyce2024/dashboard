@@ -208,9 +208,9 @@ function renderAll(compId, games) {
   var now = new Date();
   var todayVal = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
 
-  var standHTML = '<div class="card"><div class="card-head"><span class="card-title"><button class="verloop-btn" onclick="ScoreVerloop.toon()">📈 Verloop</button>Stand — laagste totaal wint</span>' +
+  var standHTML = '<div class="card"><div class="card-head"><span class="card-title">Stand — laagste totaal wint</span>' +
     '<div style="display:flex;align-items:center;gap:10px"><span style="font-size:12px;color:var(--text-muted)">'+games.length+' potjes</span>' +
-    '<button class="del-comp-btn" onclick="deleteComp(\''+compId+'\')">Verwijder competitie</button></div></div>' +
+    '<button class="del-comp-btn" onclick="deleteComp(\''+compId+'\')">Verwijder competitie</button><button class="verloop-btn" onclick="ScoreVerloop.toon()" aria-label="Scoreverloop" title="Scoreverloop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg></button></div></div>' +
     '<div class="card-body"><div class="stand-grid">'+
     standings.map(function(s,i){
       return '<div class="stand-item'+(i===0?' rank-1':'')+'">'+
