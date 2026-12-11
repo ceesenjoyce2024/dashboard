@@ -7,6 +7,8 @@
 (function () {
   var script = document.currentScript;
   var plek = script && script.getAttribute('data-plek');
+  /* data-ook="kind": de knop ook tonen voor die rol(len), komma-gescheiden */
+  var ook = ((script && script.getAttribute('data-ook')) || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
   var SB_URL = 'https://hvpooifxqhovskwgzpbr.supabase.co';
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2cG9vaWZ4cWhvdnNrd2d6cGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzQ1MzQsImV4cCI6MjA5NzAxMDUzNH0.zM3vFf6RB7uE4QoLP2uYdPe2AMI9NPJPFWqxQ_M2A3g';
 
@@ -37,7 +39,7 @@
       var s = await c.auth.getSession();
       if (!s.data || !s.data.session) return;
       var r = await c.rpc('mijn_rol');
-      if (r.data === 'admin') toon();
+      if (r.data === 'admin' || ook.indexOf(r.data) > -1) toon();
     } catch (e) {}
   }
 
