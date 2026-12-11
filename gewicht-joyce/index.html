@@ -4,377 +4,487 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gewicht Joyce">
+<meta name="apple-mobile-web-app-title" content="Joyce">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>Gewicht — Joyce</title>
+<title>Gewicht &amp; klachten — Joyce</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/auth-guard.js" data-access="familie"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
 <style>
-  :root {
-    --sand:#e8e4d9;--sand-light:#f2efe6;--sand-dark:#d8d4c6;
-    --olive:#5c5a2e;--olive-mid:#7a7838;--olive-light:#c8c89a;
-    --text:#3d3b1e;--text-muted:#7a7860;--text-faint:#a8a890;
-    --card-bg:#f7f4ec;
-    --accent:#7a3870;--accent-mid:#9a5090;--accent-light:#f5eaf4;
-    --green:#1A9E6E;--green-light:#D6F5EA;
-    --red:#8a2828;--red-light:#fdf0f0;
-    --radius:12px;--radius-sm:8px;
-    --serif:'Playfair Display',Georgia,serif;
-    --sans:'Inter',system-ui,sans-serif;
+  :root{
+    --jo:#7a3870; --jo-mid:#9a5090; --jo-soft:rgba(122,56,112,.12);
+    --energie:#2e8b57;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:var(--sans);background:var(--sand);color:var(--text);min-height:100vh;}
+  body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;-webkit-tap-highlight-color:transparent;}
 
-  .header{background:var(--accent);padding:0 1.5rem;position:sticky;top:0;z-index:100;}
-  .header-inner{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:12px;height:54px;}
-  .back-btn{background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);color:var(--sand-light);padding:5px 11px;border-radius:7px;font-size:13px;text-decoration:none;white-space:nowrap;flex-shrink:0;}
-  .back-btn:hover{background:rgba(255,255,255,0.25);}
-  .header-title{font-family:var(--serif);font-size:17px;font-weight:600;color:var(--sand-light);}
-  .status-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.4);margin-left:auto;flex-shrink:0;}
+  .k-header{background:var(--jo);position:sticky;top:0;z-index:100;padding:0 16px;padding-top:env(safe-area-inset-top);}
+  .k-header-in{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:10px;height:54px;}
+  .k-back{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#f7f0f6;padding:5px 11px;border-radius:7px;font-size:13px;text-decoration:none;white-space:nowrap;}
+  .k-title{font-family:var(--serif);font-size:17px;font-weight:600;color:#f7f0f6;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .k-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);flex-shrink:0;}
+  .k-gear{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#f7f0f6;width:34px;height:34px;border-radius:8px;font-size:17px;cursor:pointer;flex-shrink:0;}
 
-  .nav-wrap{background:var(--card-bg);border-bottom:1px solid var(--sand-dark);overflow-x:auto;}
-  .nav-wrap::-webkit-scrollbar{display:none;}
-  .nav{max-width:680px;margin:0 auto;display:flex;padding:0 1rem;}
-  .nav-btn{font-family:var(--sans);font-size:13px;font-weight:500;padding:13px 16px;border:none;background:none;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;}
-  .nav-btn.active{color:var(--accent);border-bottom-color:var(--accent-mid);}
-  .nav-btn.add-btn{margin-left:auto;color:var(--accent-mid);}
+  .k-nav{background:var(--surface);border-bottom:1px solid var(--border);}
+  .k-nav-in{max-width:680px;margin:0 auto;display:flex;padding:0 8px;}
+  .k-tab{font-family:var(--sans);font-size:14px;font-weight:600;padding:13px 16px;border:none;background:none;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
+  .k-tab.active{color:var(--jo);border-bottom-color:var(--jo);}
 
-  .main{max-width:680px;margin:0 auto;padding:1.25rem 1rem 5rem;}
-  .section{display:none;}.section.active{display:block;}
-  .page-title{font-family:var(--serif);font-size:22px;font-weight:700;color:var(--accent);margin-bottom:1.25rem;}
+  .k-main{max-width:680px;margin:0 auto;padding:16px 16px 96px;}
+  .k-sec{display:none;} .k-sec.active{display:block;}
+  .k-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
 
-  /* Stats tegels */
-  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
-  .stat-tegel{background:var(--card-bg);border-radius:var(--radius-sm);border:1px solid var(--sand-dark);padding:14px 10px;text-align:center;}
-  .stat-label{font-size:11px;font-weight:600;color:var(--text-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
-  .stat-value{font-family:var(--serif);font-size:22px;font-weight:700;color:var(--accent);}
-  .stat-sub{font-size:11px;color:var(--text-faint);margin-top:2px;}
+  /* Kalender */
+  .cal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .cal-maand{font-family:var(--serif);font-size:19px;font-weight:600;color:var(--heading);}
+  .cal-nav{display:flex;gap:6px;}
+  .cal-nav button{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:16px;cursor:pointer;}
+  .cal-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px;}
+  .cal-wd div{text-align:center;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .cell{position:relative;aspect-ratio:1/1.05;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer;overflow:hidden;padding:4px 5px;}
+  .cell.leeg{background:transparent;border-color:transparent;cursor:default;}
+  .cell.toekomst{opacity:.45;}
+  .cell.vandaag{border:2px solid var(--jo);}
+  .cell-tint{position:absolute;inset:0;}
+  .cell-num{position:relative;font-size:13px;font-weight:500;color:var(--text);}
+  .cell-en{position:absolute;right:4px;bottom:3px;font-size:10px;font-weight:700;color:var(--energie);}
+  .cell-kg{position:absolute;left:5px;bottom:5px;width:6px;height:6px;border-radius:50%;background:var(--jo);}
+  .legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--text-muted);margin-top:12px;align-items:center;}
+  .leg-schaal{display:inline-block;width:64px;height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(130,55%,55%),hsl(45,85%,55%),hsl(0,70%,55%));vertical-align:middle;margin:0 4px;}
+  .btn-vandaag{width:100%;font-family:var(--sans);font-size:15px;font-weight:600;padding:13px;border-radius:var(--radius-sm);border:none;background:var(--jo);color:#fff;cursor:pointer;margin-top:4px;}
+
+  /* Sheet */
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10000;display:none;}
+  .sheet-bg.open{display:block;}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:10001;background:var(--surface);border-radius:18px 18px 0 0;max-height:90vh;overflow-y:auto;padding:8px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease;max-width:680px;margin:0 auto;}
+  .sheet.open{transform:translateY(0);}
+  .sheet-grip{width:40px;height:4px;border-radius:2px;background:var(--border);margin:4px auto 12px;}
+  .sheet-titel{font-family:var(--serif);font-size:20px;font-weight:600;color:var(--heading);margin-bottom:14px;}
+  .groep-label{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px;}
+  .kg-rij{display:flex;align-items:center;gap:10px;}
+  .kg-rij input{flex:1;min-width:0;font-family:var(--sans);font-size:17px;padding:11px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--text);outline:none;}
+  .kg-rij span{color:var(--text-muted);font-size:14px;}
+
+  .sl-rij{padding:10px 0;border-bottom:1px solid var(--border-soft);}
+  .sl-kop{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .sl-naam{flex:1;font-size:15px;font-weight:500;}
+  .sl-waarde{min-width:28px;text-align:right;font-family:var(--serif);font-size:20px;font-weight:700;color:var(--jo);}
+  .sl-rij.energie .sl-waarde{color:var(--energie);}
+  .sl-wis{background:none;border:none;color:var(--text-muted);font-size:15px;cursor:pointer;padding:2px 4px;visibility:hidden;}
+  .sl-rij.gezet .sl-wis{visibility:visible;}
+  .sl-rij:not(.gezet) .sl-waarde{color:var(--text-muted);}
+  input[type=range]{width:100%;accent-color:var(--jo);height:28px;}
+  .sl-rij.energie input[type=range]{accent-color:var(--energie);}
+  .sl-rij:not(.gezet) input[type=range]{opacity:.35;}
+  .sl-uitleg{display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:-2px;}
+  .geen-klachten{font-size:13px;color:var(--text-muted);padding:8px 0;}
+  .geen-klachten a{color:var(--jo);font-weight:600;cursor:pointer;text-decoration:underline;}
+
+  .btn-op{width:100%;font-family:var(--sans);font-size:15px;font-weight:600;padding:13px;border-radius:var(--radius-sm);border:none;background:var(--jo);color:#fff;cursor:pointer;margin-top:18px;}
+  .btn-sec{width:100%;font-family:var(--sans);font-size:14px;font-weight:500;padding:11px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;margin-top:8px;}
+  .btn-sec.rood{color:var(--red);}
 
   /* Grafiek */
-  .grafiek-kaart{background:var(--card-bg);border-radius:var(--radius);border:1px solid var(--sand-dark);padding:1.25rem;margin-bottom:14px;}
-  .grafiek-titel{font-family:var(--serif);font-size:14px;font-weight:600;color:var(--text-muted);margin-bottom:1rem;}
+  .filter-rij{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+  .chip{font-family:var(--sans);font-size:12px;font-weight:500;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+  .chip.active{background:var(--jo);border-color:var(--jo);color:#fff;}
+  .chip .sw{width:10px;height:10px;border-radius:50%;}
+  .chip.uit{opacity:.45;text-decoration:line-through;}
+  .g-titel{font-family:var(--serif);font-size:15px;font-weight:600;color:var(--heading);margin-bottom:10px;}
+  .g-sub{font-size:11px;color:var(--text-muted);margin:-6px 0 10px;}
+  .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;}
+  .stat{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;}
+  .stat-l{font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .stat-v{font-family:var(--serif);font-size:20px;font-weight:700;margin-top:2px;}
+  .stat-s{font-size:10px;color:var(--text-muted);}
+  .leeg-tekst{text-align:center;color:var(--text-muted);font-size:13px;padding:24px 8px;}
 
-  /* Filter knoppen */
-  .filter-rij{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
-  .filter-btn{font-size:12px;font-weight:500;padding:6px 14px;border-radius:20px;border:1px solid var(--sand-dark);background:var(--sand-light);color:var(--text-muted);cursor:pointer;font-family:var(--sans);}
-  .filter-btn.active{background:var(--accent);border-color:var(--accent);color:white;}
+  /* Instellingen */
+  .ins-rij{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--border-soft);}
+  .ins-rij input{flex:1;min-width:0;font-family:var(--sans);font-size:15px;padding:9px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--text);outline:none;}
+  .ins-knop{width:34px;height:34px;flex-shrink:0;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:14px;cursor:pointer;}
+  .ins-knop:disabled{opacity:.3;}
+  .ins-add{display:flex;gap:8px;margin-top:12px;}
+  .ins-add input{flex:1;min-width:0;font-family:var(--sans);font-size:15px;padding:11px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--text);outline:none;}
+  .ins-add button{font-family:var(--sans);font-size:15px;font-weight:600;padding:0 18px;border:none;border-radius:var(--radius-sm);background:var(--jo);color:#fff;cursor:pointer;}
+  .ins-uitleg{font-size:12px;color:var(--text-muted);margin-top:12px;line-height:1.5;}
 
-  /* Lijst */
-  .meting-rij{display:flex;align-items:center;gap:10px;background:var(--card-bg);border-radius:var(--radius-sm);border:1px solid var(--sand-dark);padding:12px 14px;margin-bottom:8px;}
-  .meting-datum{flex:1;font-size:13px;color:var(--olive);font-weight:600;}
-  .meting-gewicht{font-size:18px;font-weight:700;color:var(--accent);min-width:80px;text-align:right;}
-  .meting-delta{font-size:11px;min-width:52px;text-align:center;}
-  .delta-up{color:var(--red);}
-  .delta-down{color:var(--green);}
-  .acties{display:flex;gap:4px;}
-  .icoon-knop{background:none;border:none;cursor:pointer;font-size:15px;padding:4px;}
-
-  /* Formulier */
-  .card{background:var(--card-bg);border-radius:var(--radius);border:1px solid var(--sand-dark);padding:1.25rem;margin-bottom:14px;}
-  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-  .form-group{display:flex;flex-direction:column;gap:5px;}
-  .form-group label{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;}
-  .form-group input{font-family:var(--sans);font-size:15px;padding:11px 12px;border:1px solid var(--sand-dark);border-radius:var(--radius-sm);background:var(--sand-light);color:var(--text);outline:none;}
-  .form-group input:focus{border-color:var(--accent-mid);}
-  .btn-primary{font-family:var(--sans);font-weight:600;background:var(--accent);color:white;border:none;padding:12px 24px;border-radius:var(--radius-sm);font-size:14px;cursor:pointer;width:100%;margin-top:8px;}
-  .btn-primary:hover{background:var(--accent-mid);}
-  .btn-cancel{font-family:var(--sans);font-weight:500;background:var(--sand-dark);color:var(--text);border:none;padding:12px 24px;border-radius:var(--radius-sm);font-size:14px;cursor:pointer;width:100%;margin-top:6px;}
-
-  /* FAB */
-  #fab{position:fixed;right:20px;bottom:calc(32px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;background:var(--accent);box-shadow:0 4px 16px rgba(122,56,112,0.4);font-size:24px;color:white;z-index:9999;display:flex;align-items:center;justify-content:center;transition:transform 0.15s;line-height:1;}
-  #fab:active{transform:scale(0.92);}
-
-  .leeg{text-align:center;padding:2rem;color:var(--text-faint);font-size:13px;}
-  .toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--accent);color:white;padding:10px 20px;border-radius:var(--radius-sm);font-size:13px;z-index:200;animation:fadeInUp .2s ease;}
-  @keyframes fadeInUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:var(--jo);color:#fff;padding:10px 18px;border-radius:var(--radius-sm);font-size:13px;z-index:400;}
 </style>
 </head>
 <body>
 
-<button id="fab" onclick="showSection('invoer');window.scrollTo(0,0);" title="Nieuwe meting">➕</button>
-
-<header class="header">
-  <div class="header-inner">
-    <a href="/" class="back-btn">‹ Dashboard</a>
-    <div class="header-title">⚖️ Gewicht — Joyce</div>
-    <div class="status-dot" id="statusDot"></div>
+<header class="k-header">
+  <div class="k-header-in">
+    <a href="/" class="k-back">‹ Dashboard</a>
+    <div class="k-title">Joyce</div>
+    <div class="k-dot" id="statusDot"></div>
+    <button class="k-gear" onclick="openInstellingen()" title="Instellingen" aria-label="Instellingen">⚙️</button>
   </div>
 </header>
 
-<div class="nav-wrap">
-  <nav class="nav">
-    <button class="nav-btn active" onclick="showSection('overzicht')">Overzicht</button>
-    <button class="nav-btn" onclick="showSection('grafiek')">Grafiek</button>
-    <button class="nav-btn" onclick="showSection('metingen')">Alle metingen</button>
-    <button class="nav-btn add-btn" onclick="showSection('invoer')">＋ Meting</button>
-  </nav>
-</div>
-
-<main class="main">
-  <div class="section active" id="overzicht">
-    <div class="page-title">Overzicht</div>
-    <div class="stats-grid" id="stats-grid"></div>
-    <div id="recent-metingen"></div>
+<nav class="k-nav">
+  <div class="k-nav-in">
+    <button class="k-tab active" data-sec="kalender" onclick="toonSec('kalender')">Kalender</button>
+    <button class="k-tab" data-sec="grafiek" onclick="toonSec('grafiek')">Grafiek</button>
   </div>
+</nav>
 
-  <div class="section" id="grafiek">
-    <div class="page-title">Grafiek</div>
-    <div class="filter-rij">
-      <button class="filter-btn active" id="f-1m" onclick="setFilter('1m')">1 mnd</button>
-      <button class="filter-btn" id="f-3m" onclick="setFilter('3m')">3 mnd</button>
-      <button class="filter-btn" id="f-6m" onclick="setFilter('6m')">6 mnd</button>
-      <button class="filter-btn" id="f-1j" onclick="setFilter('1j')">1 jaar</button>
-      <button class="filter-btn" id="f-alles" onclick="setFilter('alles')">Alles</button>
-    </div>
-    <div class="grafiek-kaart">
-      <div class="grafiek-titel">Gewicht (kg)</div>
-      <canvas id="grafiek-canvas" height="220"></canvas>
-    </div>
-    <div class="stats-grid" id="grafiek-stats"></div>
-  </div>
-
-  <div class="section" id="metingen">
-    <div class="page-title">Alle metingen</div>
-    <div id="alle-metingen"></div>
-  </div>
-
-  <div class="section" id="invoer">
-    <div class="page-title" id="invoer-titel">Nieuwe meting</div>
-    <div class="card">
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Datum</label>
-          <input type="date" id="f-datum">
-        </div>
-        <div class="form-group">
-          <label>Gewicht (kg)</label>
-          <input type="number" id="f-gewicht" step="0.1" min="30" max="200" placeholder="bijv. 68.5">
+<main class="k-main">
+  <section class="k-sec active" id="sec-kalender">
+    <div class="k-card">
+      <div class="cal-top">
+        <div class="cal-maand" id="calMaand"></div>
+        <div class="cal-nav">
+          <button onclick="wisselMaand(-1)" aria-label="Vorige maand">‹</button>
+          <button onclick="wisselMaand(1)" aria-label="Volgende maand">›</button>
         </div>
       </div>
-      <button class="btn-primary" onclick="slaOp()">Opslaan</button>
-      <button class="btn-cancel" id="annuleer-btn" onclick="annuleer()" style="display:none">Annuleren</button>
+      <div class="cal-wd"><div>ma</div><div>di</div><div>wo</div><div>do</div><div>vr</div><div>za</div><div>zo</div></div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="legenda">
+        <span>Klachten gem. laag<span class="leg-schaal"></span>hoog</span>
+        <span><b style="color:var(--energie)">7</b> = energie</span>
+        <span><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--jo);vertical-align:middle"></span> gewicht</span>
+      </div>
     </div>
-  </div>
+    <button class="btn-vandaag" onclick="openDag(vandaagStr())">Vandaag invullen</button>
+  </section>
+
+  <section class="k-sec" id="sec-grafiek">
+    <div class="filter-rij" id="periodeRij">
+      <button class="chip" data-p="1m" onclick="setPeriode('1m')">1 mnd</button>
+      <button class="chip active" data-p="3m" onclick="setPeriode('3m')">3 mnd</button>
+      <button class="chip" data-p="6m" onclick="setPeriode('6m')">6 mnd</button>
+      <button class="chip" data-p="1j" onclick="setPeriode('1j')">1 jaar</button>
+      <button class="chip" data-p="alles" onclick="setPeriode('alles')">Alles</button>
+    </div>
+    <div class="k-card">
+      <div class="g-titel">Klachten &amp; energie</div>
+      <div class="g-sub">Schaal 1–10 · tik op een naam om die lijn aan/uit te zetten</div>
+      <div class="filter-rij" id="reeksRij"></div>
+      <div style="position:relative;height:260px"><canvas id="gKlachten"></canvas></div>
+      <div id="gKlachtenLeeg" class="leeg-tekst" style="display:none">Nog te weinig dagen ingevuld in deze periode.</div>
+    </div>
+    <div class="k-card">
+      <div class="g-titel">Gemiddeld in deze periode</div>
+      <div class="stats" id="gStats"></div>
+    </div>
+    <div class="k-card">
+      <div class="g-titel">Gewicht (kg)</div>
+      <div style="position:relative;height:200px"><canvas id="gGewicht"></canvas></div>
+      <div id="gGewichtLeeg" class="leeg-tekst" style="display:none">Minimaal 2 gewichtsmetingen nodig in deze periode.</div>
+    </div>
+  </section>
 </main>
 
-<script src="/theme.js" defer></script>
+<!-- Dag-invoer -->
+<div class="sheet-bg" id="dagBg" onclick="sluitSheets()"></div>
+<div class="sheet" id="dagSheet" role="dialog" aria-modal="true">
+  <div class="sheet-grip"></div>
+  <div class="sheet-titel" id="dagTitel"></div>
+
+  <div class="groep-label">Gewicht</div>
+  <div class="kg-rij"><input type="number" id="dagKg" inputmode="decimal" step="0.1" min="30" max="200" placeholder="bijv. 68,5"><span>kg</span></div>
+
+  <div class="groep-label">Energie</div>
+  <div id="dagEnergie"></div>
+
+  <div class="groep-label">Klachten</div>
+  <div id="dagKlachten"></div>
+
+  <button class="btn-op" onclick="slaDagOp()">Opslaan</button>
+  <button class="btn-sec rood" id="dagWis" onclick="wisDag()">Dag leegmaken</button>
+  <button class="btn-sec" onclick="sluitSheets()">Annuleren</button>
+</div>
+
+<!-- Instellingen -->
+<div class="sheet-bg" id="insBg" onclick="sluitSheets()"></div>
+<div class="sheet" id="insSheet" role="dialog" aria-modal="true">
+  <div class="sheet-grip"></div>
+  <div class="sheet-titel">Klachten instellen</div>
+  <div id="insLijst"></div>
+  <div class="ins-add">
+    <input type="text" id="insNieuw" placeholder="Nieuwe klacht, bijv. Hoofdpijn" maxlength="40" onkeydown="if(event.key==='Enter')voegToe()">
+    <button onclick="voegToe()">+</button>
+  </div>
+  <div class="ins-uitleg">Naam aanpassen: tik erin en typ. Met ↑ ↓ bepaal je de volgorde in het invulscherm. Een verwijderde klacht verdwijnt uit het invulscherm en de grafiek; eerder ingevulde scores blijven bewaard.</div>
+  <button class="btn-sec" onclick="sluitSheets()" style="margin-top:16px">Klaar</button>
+</div>
+
 <script>
 var sb = window.supabase.createClient(
   'https://hvpooifxqhovskwgzpbr.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2cG9vaWZ4cWhvdnNrd2d6cGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzQ1MzQsImV4cCI6MjA5NzAxMDUzNH0.zM3vFf6RB7uE4QoLP2uYdPe2AMI9NPJPFWqxQ_M2A3g'
 );
 
-var metingen = [];
-var huidigFilter = '1m';
-var editId = null;
-var grafiek = null;
-var currentSection = 'overzicht';
-var MAANDEN = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+function hoofd(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+var MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+var MND = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+var DAGEN = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+var KLEUREN = ['#7a3870','#c0603a','#3a6b9a','#b08a20','#8a4fb5','#c03a6b','#4a8a8a','#6b5a3a','#d07a20','#5a5ab0'];
 
-async function laad() {
-  document.getElementById('statusDot').style.background = '#E8A020';
-  var res = await sb.from('gewicht_joyce').select('*').order('datum');
-  if (res.error) { document.getElementById('statusDot').style.background = '#DC4B4B'; return; }
-  metingen = res.data;
-  document.getElementById('statusDot').style.background = '#5DCAA5';
-  render();
+var items = [];        // actieve klachten, op volgorde
+var alleItems = [];    // incl. verwijderde (voor naam in grafiek-historie niet nodig, wel voor kleur-stabiliteit)
+var dagen = {};        // datum -> {energie, scores}
+var gewicht = {};      // datum -> {id, gewicht}
+var maand = new Date(); maand.setDate(1);
+var periode = '3m';
+var verborgen = {};    // reeks-id -> true
+var huidigeDag = null;
+var gK = null, gG = null;
+
+function pad(n){return String(n).padStart(2,'0');}
+function dStr(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function vandaagStr(){return dStr(new Date());}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function kleurVan(id){var i=alleItems.findIndex(function(x){return x.id===id;});return KLEUREN[(i<0?0:i)%KLEUREN.length];}
+function status(c){document.getElementById('statusDot').style.background=c;}
+
+async function laad(){
+  status('#E8A020');
+  var r = await Promise.all([
+    sb.from('klachten_items').select('*').order('volgorde').order('created_at'),
+    sb.from('klachten_dag').select('*'),
+    sb.from('gewicht_joyce').select('*')
+  ]);
+  if (r.some(function(x){return x.error;})) { status('#DC4B4B'); r.forEach(function(x){if(x.error)console.error(x.error);}); toast('Laden mislukt'); return; }
+  alleItems = r[0].data.slice().sort(function(a,b){return a.created_at<b.created_at?-1:1;});
+  items = r[0].data.filter(function(x){return x.actief;});
+  dagen = {}; r[1].data.forEach(function(d){dagen[d.datum]={energie:d.energie,scores:d.scores||{}};});
+  gewicht = {}; r[2].data.forEach(function(g){gewicht[g.datum]={id:g.id,gewicht:Number(g.gewicht)};});
+  status('#5DCAA5');
+  renderAlles();
 }
 
-function showSection(id) {
-  currentSection = id;
-  document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active');});
-  document.getElementById(id).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active');});
-  var idx = ['overzicht','grafiek','metingen','invoer'].indexOf(id);
-  document.querySelectorAll('.nav-btn')[idx].classList.add('active');
-  document.getElementById('fab').style.display = id === 'invoer' ? 'none' : 'flex';
-  render();
+function renderAlles(){ renderKalender(); if(document.getElementById('sec-grafiek').classList.contains('active')) renderGrafiek(); }
+
+function toonSec(id){
+  document.querySelectorAll('.k-sec').forEach(function(s){s.classList.toggle('active',s.id==='sec-'+id);});
+  document.querySelectorAll('.k-tab').forEach(function(b){b.classList.toggle('active',b.dataset.sec===id);});
+  if(id==='grafiek') renderGrafiek();
 }
 
-function render() {
-  if (currentSection === 'overzicht') renderOverzicht();
-  if (currentSection === 'grafiek') renderGrafiek();
-  if (currentSection === 'metingen') renderMetingen();
-  if (currentSection === 'invoer') renderInvoer();
+/* ── Kalender ─────────────────────────────────────────── */
+function gemKlacht(d){
+  var s = d && d.scores; if(!s) return null;
+  var vals = items.map(function(it){return s[it.id];}).filter(function(v){return typeof v==='number';});
+  if(!vals.length) return null;
+  return vals.reduce(function(a,b){return a+b;},0)/vals.length;
 }
-
-function formatDatum(d) {
-  var dt = new Date(d + 'T12:00:00');
-  return dt.getDate() + ' ' + MAANDEN[dt.getMonth()] + ' ' + dt.getFullYear();
+function tint(gem){ // 1 = groen, 10 = rood
+  var t = (gem-1)/9, hue = 130 - t*130;
+  return 'hsla('+hue.toFixed(0)+',60%,55%,.38)';
 }
-
-function renderOverzicht() {
-  if (!metingen.length) {
-    document.getElementById('stats-grid').innerHTML = '';
-    document.getElementById('recent-metingen').innerHTML = '<p class="leeg">Nog geen metingen ingevoerd.</p>';
-    return;
+function wisselMaand(n){ maand.setMonth(maand.getMonth()+n); renderKalender(); }
+function renderKalender(){
+  document.getElementById('calMaand').textContent = hoofd(MAANDEN[maand.getMonth()])+' '+maand.getFullYear();
+  var start = (maand.getDay()+6)%7; // maandag = 0
+  var aantal = new Date(maand.getFullYear(), maand.getMonth()+1, 0).getDate();
+  var vandaag = vandaagStr(), html = '';
+  for(var i=0;i<start;i++) html += '<div class="cell leeg"></div>';
+  for(var dag=1; dag<=aantal; dag++){
+    var ds = maand.getFullYear()+'-'+pad(maand.getMonth()+1)+'-'+pad(dag);
+    var d = dagen[ds], gem = gemKlacht(d), cls = 'cell';
+    if(ds===vandaag) cls+=' vandaag';
+    if(ds>vandaag) cls+=' toekomst';
+    html += '<div class="'+cls+'" onclick="openDag(\''+ds+'\')">' +
+      (gem!==null ? '<div class="cell-tint" style="background:'+tint(gem)+'"></div>' : '') +
+      '<div class="cell-num">'+dag+'</div>' +
+      (d && d.energie ? '<div class="cell-en">'+d.energie+'</div>' : '') +
+      (gewicht[ds] ? '<div class="cell-kg"></div>' : '') +
+      '</div>';
   }
-  var laatste = metingen[metingen.length-1];
-  var eerste = metingen[0];
-  var min = Math.min.apply(null, metingen.map(function(m){return m.gewicht;}));
-  var max = Math.max.apply(null, metingen.map(function(m){return m.gewicht;}));
-  var verschil = (laatste.gewicht - eerste.gewicht).toFixed(1);
-  var verschilTxt = (verschil > 0 ? '+' : '') + verschil + ' kg';
+  document.getElementById('calGrid').innerHTML = html;
+}
 
-  document.getElementById('stats-grid').innerHTML =
-    '<div class="stat-tegel"><div class="stat-label">Huidig</div><div class="stat-value">'+laatste.gewicht+'</div><div class="stat-sub">kg · '+formatDatum(laatste.datum)+'</div></div>' +
-    '<div class="stat-tegel"><div class="stat-label">Laagste</div><div class="stat-value" style="color:var(--green)">'+min+'</div><div class="stat-sub">kg</div></div>' +
-    '<div class="stat-tegel"><div class="stat-label">Verschil</div><div class="stat-value" style="color:'+(verschil<=0?'var(--green)':'var(--red)')+'">'+verschilTxt+'</div><div class="stat-sub">t.o.v. start</div></div>';
+/* ── Dag-invoer ───────────────────────────────────────── */
+function sliderHtml(id, naam, waarde, extraCls, links, rechts){
+  var gezet = typeof waarde==='number';
+  return '<div class="sl-rij '+(extraCls||'')+(gezet?' gezet':'')+'" data-id="'+id+'">' +
+    '<div class="sl-kop"><div class="sl-naam">'+esc(naam)+'</div>' +
+    '<button class="sl-wis" onclick="wisSlider(this)" aria-label="Wissen">✕</button>' +
+    '<div class="sl-waarde">'+(gezet?waarde:'–')+'</div></div>' +
+    '<input type="range" min="1" max="10" step="1" value="'+(gezet?waarde:5)+'" oninput="zetSlider(this)" onpointerdown="zetSlider(this)">' +
+    '<div class="sl-uitleg"><span>1 · '+links+'</span><span>10 · '+rechts+'</span></div></div>';
+}
+function zetSlider(el){ var r=el.closest('.sl-rij'); r.classList.add('gezet'); r.querySelector('.sl-waarde').textContent=el.value; }
+function wisSlider(btn){ var r=btn.closest('.sl-rij'); r.classList.remove('gezet'); r.querySelector('.sl-waarde').textContent='–'; r.querySelector('input').value=5; }
 
-  var recent = metingen.slice().reverse().slice(0, 10);
-  document.getElementById('recent-metingen').innerHTML = recent.map(function(m, i) {
-    var prev = recent[i+1];
-    var delta = prev ? (m.gewicht - prev.gewicht).toFixed(1) : null;
-    var deltaHtml = delta !== null
-      ? '<span class="meting-delta '+(delta<=0?'delta-down':'delta-up')+'">'+(delta>0?'+':'')+delta+' kg</span>'
-      : '<span class="meting-delta"></span>';
-    return '<div class="meting-rij">' +
-      '<div class="meting-datum">'+formatDatum(m.datum)+'</div>' +
-      deltaHtml +
-      '<div class="meting-gewicht">'+m.gewicht+' kg</div>' +
-      '<div class="acties">' +
-      '<button class="icoon-knop" onclick="bewerk(\''+m.id+'\')">✏️</button>' +
-      '<button class="icoon-knop" onclick="verwijder(\''+m.id+'\')">🗑️</button>' +
-      '</div></div>';
+function openDag(ds){
+  huidigeDag = ds;
+  var dt = new Date(ds+'T12:00:00');
+  document.getElementById('dagTitel').textContent = hoofd(DAGEN[dt.getDay()])+' '+dt.getDate()+' '+MAANDEN[dt.getMonth()];
+  var d = dagen[ds] || {scores:{}};
+  document.getElementById('dagKg').value = gewicht[ds] ? gewicht[ds].gewicht : '';
+  document.getElementById('dagEnergie').innerHTML = sliderHtml('__energie','Energieniveau',d.energie||null,'energie','leeg','vol energie');
+  document.getElementById('dagKlachten').innerHTML = items.length
+    ? items.map(function(it){ return sliderHtml(it.id, it.naam, d.scores ? d.scores[it.id] : null, '', 'nauwelijks', 'heel erg'); }).join('')
+    : '<div class="geen-klachten">Nog geen klachten aangemaakt. <a onclick="openInstellingen()">Klachten instellen</a></div>';
+  document.getElementById('dagWis').style.display = (dagen[ds] || gewicht[ds]) ? '' : 'none';
+  openSheet('dag');
+}
+
+async function slaDagOp(){
+  var ds = huidigeDag;
+  var kgTxt = document.getElementById('dagKg').value.replace(',','.');
+  var kg = kgTxt==='' ? null : parseFloat(kgTxt);
+  if(kgTxt!=='' && (isNaN(kg) || kg<30 || kg>200)){ toast('Gewicht klopt niet'); return; }
+  var energie = null, scores = {};
+  // bewaar scores van verwijderde klachten
+  var oud = (dagen[ds] && dagen[ds].scores) || {};
+  Object.keys(oud).forEach(function(k){ if(!items.some(function(it){return it.id===k;})) scores[k]=oud[k]; });
+  document.querySelectorAll('#dagSheet .sl-rij').forEach(function(r){
+    if(!r.classList.contains('gezet')) return;
+    var v = parseInt(r.querySelector('input').value,10);
+    if(r.dataset.id==='__energie') energie = v; else scores[r.dataset.id] = v;
+  });
+
+  var taken = [];
+  if(energie===null && !Object.keys(scores).length){
+    if(dagen[ds]) taken.push(sb.from('klachten_dag').delete().eq('datum',ds));
+  } else {
+    taken.push(sb.from('klachten_dag').upsert({datum:ds, energie:energie, scores:scores, updated_at:new Date().toISOString()},{onConflict:'datum'}));
+  }
+  if(kg===null){ if(gewicht[ds]) taken.push(sb.from('gewicht_joyce').delete().eq('id',gewicht[ds].id)); }
+  else taken.push(sb.from('gewicht_joyce').upsert({id: gewicht[ds] ? gewicht[ds].id : 'gw_'+Date.now(), datum:ds, gewicht:kg},{onConflict:'id'}));
+
+  var res = await Promise.all(taken);
+  if(res.some(function(x){return x.error;})){ res.forEach(function(x){if(x.error)console.error(x.error);}); toast('Opslaan mislukt'); return; }
+  sluitSheets(); toast('Opgeslagen ✓'); await laad();
+}
+
+async function wisDag(){
+  var ds = huidigeDag;
+  if(!confirm('Alles van deze dag leegmaken (gewicht, energie en klachten)?')) return;
+  var taken = [sb.from('klachten_dag').delete().eq('datum',ds)];
+  if(gewicht[ds]) taken.push(sb.from('gewicht_joyce').delete().eq('id',gewicht[ds].id));
+  var res = await Promise.all(taken);
+  if(res.some(function(x){return x.error;})){ toast('Leegmaken mislukt'); return; }
+  sluitSheets(); toast('Dag leeggemaakt'); await laad();
+}
+
+/* ── Instellingen ─────────────────────────────────────── */
+function openInstellingen(){ sluitSheets(); renderInstellingen(); openSheet('ins'); }
+function renderInstellingen(){
+  document.getElementById('insLijst').innerHTML = items.length ? items.map(function(it,i){
+    return '<div class="ins-rij">' +
+      '<span style="width:10px;height:10px;border-radius:50%;flex-shrink:0;background:'+kleurVan(it.id)+'"></span>' +
+      '<input type="text" value="'+esc(it.naam)+'" maxlength="40" onchange="hernoem(\''+it.id+'\',this.value)">' +
+      '<button class="ins-knop" onclick="verplaats('+i+',-1)" '+(i===0?'disabled':'')+' aria-label="Omhoog">↑</button>' +
+      '<button class="ins-knop" onclick="verplaats('+i+',1)" '+(i===items.length-1?'disabled':'')+' aria-label="Omlaag">↓</button>' +
+      '<button class="ins-knop" onclick="verwijderItem(\''+it.id+'\')" aria-label="Verwijderen">🗑️</button></div>';
+  }).join('') : '<div class="geen-klachten">Nog geen klachten. Voeg hieronder de eerste toe.</div>';
+}
+async function voegToe(){
+  var inp = document.getElementById('insNieuw'), naam = inp.value.trim();
+  if(!naam) return;
+  var vol = items.length ? Math.max.apply(null, items.map(function(x){return x.volgorde;}))+1 : 0;
+  var res = await sb.from('klachten_items').insert({id:'kl_'+Date.now(), naam:naam, volgorde:vol});
+  if(res.error){ console.error(res.error); toast('Toevoegen mislukt'); return; }
+  inp.value=''; await laad(); renderInstellingen(); inp.focus();
+}
+async function hernoem(id, naam){
+  naam = naam.trim(); if(!naam){ renderInstellingen(); return; }
+  var res = await sb.from('klachten_items').update({naam:naam}).eq('id',id);
+  if(res.error){ toast('Opslaan mislukt'); return; }
+  toast('Naam aangepast ✓'); await laad(); renderInstellingen();
+}
+async function verplaats(i, r){
+  var j = i + r; if(j<0 || j>=items.length) return;
+  var lijst = items.slice(); var t = lijst[i]; lijst[i] = lijst[j]; lijst[j] = t;
+  var res = await Promise.all(lijst.map(function(it,k){ return sb.from('klachten_items').update({volgorde:k}).eq('id',it.id); }));
+  if(res.some(function(x){return x.error;})){ toast('Volgorde opslaan mislukt'); return; }
+  await laad(); renderInstellingen();
+}
+async function verwijderItem(id){
+  var it = items.find(function(x){return x.id===id;});
+  if(!confirm('"'+it.naam+'" verwijderen?\nEerder ingevulde scores blijven bewaard.')) return;
+  var res = await sb.from('klachten_items').update({actief:false}).eq('id',id);
+  if(res.error){ toast('Verwijderen mislukt'); return; }
+  await laad(); renderInstellingen();
+}
+
+/* ── Sheets ───────────────────────────────────────────── */
+function openSheet(n){ document.getElementById(n+'Bg').classList.add('open'); requestAnimationFrame(function(){document.getElementById(n+'Sheet').classList.add('open');}); }
+function sluitSheets(){ ['dag','ins'].forEach(function(n){ document.getElementById(n+'Sheet').classList.remove('open'); document.getElementById(n+'Bg').classList.remove('open'); }); }
+
+/* ── Grafiek ──────────────────────────────────────────── */
+function setPeriode(p){ periode=p; document.querySelectorAll('#periodeRij .chip').forEach(function(c){c.classList.toggle('active',c.dataset.p===p);}); renderGrafiek(); }
+function vanafDatum(){
+  var v = new Date();
+  if(periode==='1m') v.setMonth(v.getMonth()-1);
+  else if(periode==='3m') v.setMonth(v.getMonth()-3);
+  else if(periode==='6m') v.setMonth(v.getMonth()-6);
+  else if(periode==='1j') v.setFullYear(v.getFullYear()-1);
+  else return '0000-00-00';
+  return dStr(v);
+}
+function themaKleur(naam, fallback){ var v=getComputedStyle(document.documentElement).getPropertyValue(naam).trim(); return v||fallback; }
+function labelVan(ds){ var d=new Date(ds+'T12:00:00'); return d.getDate()+' '+MND[d.getMonth()]; }
+function toggleReeks(id){ verborgen[id]=!verborgen[id]; renderGrafiek(); }
+
+function renderGrafiek(){
+  var van = vanafDatum(), tot = vandaagStr();
+  var GRID = themaKleur('--border','#d8d4c6'), TICK = themaKleur('--text-muted','#7a7860');
+  var reeksen = [{id:'__energie', naam:'Energie', kleur:'#2e8b57'}].concat(items.map(function(it){return {id:it.id,naam:it.naam,kleur:kleurVan(it.id)};}));
+
+  document.getElementById('reeksRij').innerHTML = reeksen.map(function(r){
+    return '<button class="chip'+(verborgen[r.id]?' uit':'')+'" onclick="toggleReeks(\''+r.id+'\')"><span class="sw" style="background:'+r.kleur+'"></span>'+esc(r.naam)+'</button>';
   }).join('');
-}
 
-function setFilter(f) {
-  huidigFilter = f;
-  ['1m','3m','6m','1j','alles'].forEach(function(k){
-    document.getElementById('f-'+k).classList.toggle('active', k===f);
-  });
-  renderGrafiek();
-}
+  var datums = Object.keys(dagen).filter(function(d){return d>=van && d<=tot;}).sort();
+  var waarde = function(r, ds){ var d=dagen[ds]; if(!d) return null; var v = r.id==='__energie' ? d.energie : (d.scores||{})[r.id]; return typeof v==='number'?v:null; };
 
-function getGefilterd() {
-  var nu = new Date(); var van = new Date();
-  if      (huidigFilter==='1m')    van.setMonth(nu.getMonth()-1);
-  else if (huidigFilter==='3m')    van.setMonth(nu.getMonth()-3);
-  else if (huidigFilter==='6m')    van.setMonth(nu.getMonth()-6);
-  else if (huidigFilter==='1j')    van.setFullYear(nu.getFullYear()-1);
-  else van = new Date('2000-01-01');
-  return metingen.filter(function(m){ return new Date(m.datum+'T12:00:00') >= van; });
-}
-
-function renderGrafiek() {
-  var data = getGefilterd();
-  if (data.length < 2) {
-    document.getElementById('grafiek-stats').innerHTML = '<p class="leeg" style="grid-column:1/-1">Voer minimaal 2 metingen in voor de grafiek.</p>';
-    return;
+  if(gK){ gK.destroy(); gK=null; }
+  var kLeeg = datums.length < 2;
+  document.getElementById('gKlachten').style.display = kLeeg?'none':'';
+  document.getElementById('gKlachtenLeeg').style.display = kLeeg?'':'none';
+  if(!kLeeg){
+    gK = new Chart(document.getElementById('gKlachten'), {
+      type:'line',
+      data:{ labels: datums.map(labelVan), datasets: reeksen.filter(function(r){return !verborgen[r.id];}).map(function(r){
+        var en = r.id==='__energie';
+        return { label:r.naam, data: datums.map(function(ds){return waarde(r,ds);}), borderColor:r.kleur, backgroundColor:r.kleur,
+          borderWidth: en?3:2, borderDash: en?[6,4]:[], tension:.3, spanGaps:true, pointRadius: datums.length>45?0:3 };
+      })},
+      options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+        plugins:{legend:{display:false}},
+        scales:{ x:{grid:{color:GRID},ticks:{color:TICK,maxTicksLimit:7}}, y:{min:1,max:10,ticks:{stepSize:1,color:TICK},grid:{color:GRID}} } }
+    });
   }
-  var CLR = '#7a3870';
-  var GRID = '#d8d4c6';
-  var TICK = '#7a7860';
-  var TT = {backgroundColor:'#f7f4ec',borderColor:'#d8d4c6',borderWidth:1,titleColor:'#5c5a2e',bodyColor:'#3d3b1e'};
-  var labels = data.map(function(m){ var d=new Date(m.datum+'T12:00:00'); return d.getDate()+' '+MAANDEN[d.getMonth()]; });
-  var values = data.map(function(m){ return m.gewicht; });
-  var minVal = Math.min.apply(null,values); var maxVal = Math.max.apply(null,values);
-  var pad = Math.max(1, (maxVal-minVal)*0.2);
 
-  if (grafiek) grafiek.destroy();
-  grafiek = new Chart(document.getElementById('grafiek-canvas'), {
-    type: 'line',
-    data: { labels: labels, datasets: [{
-      label: 'Gewicht', data: values,
-      borderColor: CLR, backgroundColor: CLR+'22',
-      borderWidth: 2, tension: 0.3,
-      pointRadius: data.length > 60 ? 1 : 4,
-      pointBackgroundColor: CLR
-    }]},
-    options: {
-      responsive: true,
-      plugins: { legend:{display:false}, tooltip: TT },
-      scales: {
-        x: { grid:{color:GRID}, ticks:{color:TICK, maxTicksLimit:8} },
-        y: { min: Math.floor(minVal-pad), max: Math.ceil(maxVal+pad), grid:{color:GRID}, ticks:{color:TICK} }
-      }
-    }
-  });
+  // gemiddelden
+  document.getElementById('gStats').innerHTML = reeksen.map(function(r){
+    var vals = datums.map(function(ds){return waarde(r,ds);}).filter(function(v){return v!==null;});
+    var gem = vals.length ? (vals.reduce(function(a,b){return a+b;},0)/vals.length).toFixed(1).replace('.',',') : '–';
+    return '<div class="stat"><div class="stat-l"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+r.kleur+';margin-right:5px"></span>'+esc(r.naam)+'</div>' +
+      '<div class="stat-v" style="color:'+r.kleur+'">'+gem+'</div><div class="stat-s">'+vals.length+' dag'+(vals.length===1?'':'en')+'</div></div>';
+  }).join('');
 
-  var gem = (values.reduce(function(a,b){return a+b;},0)/values.length).toFixed(1);
-  document.getElementById('grafiek-stats').innerHTML =
-    '<div class="stat-tegel"><div class="stat-label">Laagste</div><div class="stat-value" style="color:var(--green)">'+minVal.toFixed(1)+'</div><div class="stat-sub">kg</div></div>' +
-    '<div class="stat-tegel"><div class="stat-label">Gemiddeld</div><div class="stat-value" style="color:var(--accent)">'+gem+'</div><div class="stat-sub">kg</div></div>' +
-    '<div class="stat-tegel"><div class="stat-label">Hoogste</div><div class="stat-value" style="color:var(--red)">'+maxVal.toFixed(1)+'</div><div class="stat-sub">kg</div></div>';
-}
-
-function renderMetingen() {
-  var rev = metingen.slice().reverse();
-  document.getElementById('alle-metingen').innerHTML = rev.length ?
-    rev.map(function(m, i) {
-      var prev = rev[i+1];
-      var delta = prev ? (m.gewicht - prev.gewicht).toFixed(1) : null;
-      var deltaHtml = delta !== null
-        ? '<span class="meting-delta '+(delta<=0?'delta-down':'delta-up')+'">'+(delta>0?'+':'')+delta+' kg</span>'
-        : '<span class="meting-delta"></span>';
-      return '<div class="meting-rij">' +
-        '<div class="meting-datum">'+formatDatum(m.datum)+'</div>' +
-        deltaHtml +
-        '<div class="meting-gewicht">'+m.gewicht+' kg</div>' +
-        '<div class="acties">' +
-        '<button class="icoon-knop" onclick="bewerk(\''+m.id+'\')">✏️</button>' +
-        '<button class="icoon-knop" onclick="verwijder(\''+m.id+'\')">🗑️</button>' +
-        '</div></div>';
-    }).join('') :
-    '<p class="leeg">Nog geen metingen ingevoerd.</p>';
-}
-
-function renderInvoer() {
-  if (!editId) {
-    var now = new Date();
-    document.getElementById('f-datum').value = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-    document.getElementById('f-gewicht').value = '';
+  // gewicht
+  var gd = Object.keys(gewicht).filter(function(d){return d>=van && d<=tot;}).sort();
+  if(gG){ gG.destroy(); gG=null; }
+  var gLeeg = gd.length < 2;
+  document.getElementById('gGewicht').style.display = gLeeg?'none':'';
+  document.getElementById('gGewichtLeeg').style.display = gLeeg?'':'none';
+  if(!gLeeg){
+    var vals = gd.map(function(d){return gewicht[d].gewicht;});
+    var mn = Math.min.apply(null,vals), mx = Math.max.apply(null,vals), p = Math.max(1,(mx-mn)*.2);
+    gG = new Chart(document.getElementById('gGewicht'), {
+      type:'line',
+      data:{ labels: gd.map(labelVan), datasets:[{label:'Gewicht', data:vals, borderColor:'#7a3870', backgroundColor:'rgba(122,56,112,.12)', fill:true, borderWidth:2, tension:.3, pointRadius: gd.length>45?0:3}] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+        scales:{ x:{grid:{color:GRID},ticks:{color:TICK,maxTicksLimit:7}}, y:{min:Math.floor(mn-p),max:Math.ceil(mx+p),grid:{color:GRID},ticks:{color:TICK}} } }
+    });
   }
 }
 
-async function slaOp() {
-  var datum   = document.getElementById('f-datum').value;
-  var gewicht = parseFloat(document.getElementById('f-gewicht').value);
-  if (!datum || isNaN(gewicht)) { toast('Vul datum en gewicht in'); return; }
-  var id = editId || 'gw_'+Date.now();
-  var res = await sb.from('gewicht_joyce').upsert({id:id, datum:datum, gewicht:gewicht}, {onConflict:'id'});
-  if (res.error) { toast('Fout bij opslaan'); console.error(res.error); return; }
-  toast(editId ? 'Meting bijgewerkt ✓' : 'Meting opgeslagen ✓');
-  annuleer();
-  await laad();
-  showSection('overzicht');
-}
-
-function bewerk(id) {
-  var m = metingen.find(function(x){return x.id===id;});
-  if (!m) return;
-  editId = id;
-  document.getElementById('f-datum').value   = m.datum;
-  document.getElementById('f-gewicht').value = m.gewicht;
-  document.getElementById('invoer-titel').textContent = 'Meting bewerken';
-  document.getElementById('annuleer-btn').style.display = '';
-  showSection('invoer');
-}
-
-function annuleer() {
-  editId = null;
-  document.getElementById('invoer-titel').textContent = 'Nieuwe meting';
-  document.getElementById('annuleer-btn').style.display = 'none';
-  document.getElementById('f-gewicht').value = '';
-}
-
-async function verwijder(id) {
-  if (!confirm('Meting verwijderen?')) return;
-  var res = await sb.from('gewicht_joyce').delete().eq('id', id);
-  if (res.error) { toast('Fout bij verwijderen'); return; }
-  toast('Meting verwijderd');
-  await laad();
-  render();
-}
-
-function toast(msg) {
-  var t = document.createElement('div'); t.className='toast'; t.textContent=msg;
-  document.body.appendChild(t); setTimeout(function(){t.remove();},2500);
-}
+function toast(m){ var t=document.createElement('div'); t.className='toast'; t.textContent=m; document.body.appendChild(t); setTimeout(function(){t.remove();},2400); }
 
 laad();
 </script>
