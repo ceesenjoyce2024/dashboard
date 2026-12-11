@@ -150,6 +150,7 @@
   .bonus-row input[type=checkbox] { width:18px; height:18px; accent-color:var(--accent); }
   .hint-punten { font-size:12px; color:var(--text-muted); background:var(--sand-light); border-radius:8px; padding:10px 12px; border:1px solid var(--sand-dark); line-height:1.6; }
 </style>
+<script src="scoreverloop.js"></script>
 <script>
 var sbClient = window.supabase.createClient('https://hvpooifxqhovskwgzpbr.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2cG9vaWZ4cWhvdnNrd2d6cGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzQ1MzQsImV4cCI6MjA5NzAxMDUzNH0.zM3vFf6RB7uE4QoLP2uYdPe2AMI9NPJPFWqxQ_M2A3g');
 var MEDALS=['🥇','🥈','🥉',''];var comps=[];var activeCompId=null;var modalPlayers=[];var toastTimer;
@@ -189,7 +190,7 @@ function renderAll(compId,games){
   var now=new Date();
   var todayVal=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
 
-  var standHTML='<div class="card"><div class="card-head"><span class="card-title">Stand — totaal punten</span><div style="display:flex;align-items:center;gap:10px"><span style="font-size:12px;color:var(--text-muted)">'+games.length+' potjes</span><button class="del-comp-btn" onclick="deleteComp(\''+compId+'\')">Verwijder competitie</button></div></div><div class="card-body"><div class="stand-grid">'+
+  var standHTML='<div class="card"><div class="card-head"><span class="card-title"><button class="verloop-btn" onclick="ScoreVerloop.toon()">📈 Verloop</button>Stand — totaal punten</span><div style="display:flex;align-items:center;gap:10px"><span style="font-size:12px;color:var(--text-muted)">'+games.length+' potjes</span><button class="del-comp-btn" onclick="deleteComp(\''+compId+'\')">Verwijder competitie</button></div></div><div class="card-body"><div class="stand-grid">'+
     standings.map(function(s,i){
       return'<div class="stand-item'+(i===0?' rank-1':'')+'"><div class="stand-rank">'+MEDALS[Math.min(i,3)]+'</div><div class="stand-name">'+s.name+'</div><div class="stand-stats">'+
         '<div class="stand-stat"><span class="stand-stat-val">'+s.punten+'</span><span class="stand-stat-lbl">punten</span></div>'+
@@ -269,6 +270,8 @@ function addPlayer(){var input=document.getElementById('newPlayerInput');var nam
 function removePlayer(i){modalPlayers.splice(i,1);renderPlayerList();}
 async function createComp(){var label=document.getElementById('compName').value.trim();if(!label){showToast('Geef een naam op');return;}if(modalPlayers.length<2){showToast('Voeg minimaal 2 spelers toe');return;}if(comps.find(function(c){return c.label===label;})){showToast('Naam bestaat al');return;}var newId='comp_'+Date.now();var res=await sbClient.from('bananas_comps').insert({id:newId,label:label,players:modalPlayers});if(res.error){showToast('Fout bij aanmaken');console.error(res.error);return;}showToast(label+' aangemaakt ✓');activeCompId=newId;closeModal();laadComps();}
 function showToast(msg){var el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('show');},2500);}
+ScoreVerloop.init({titel:function(){return window.__svLabel||'';},lagerIsBeter:false,punten:function(g,p){var s=(g.s||{})[p];if(!s)return 0;var c=comps.find(function(x){return x.label===window.__svLabel;});var n=c?c.players.length:0;var pos=s.pos||0;var t=pos>0?(n-pos+1):0;if(s.bonus)t+=1;return t;}});
+var _svRender=renderAll;renderAll=function(id,g){var c=comps.find(function(x){return x.id===id;});window.__svLabel=c?c.label:'';ScoreVerloop.zet(c?c.players:[],g);_svRender(id,g);};
 laadComps();
 </script>
 </body>

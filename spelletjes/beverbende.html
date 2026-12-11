@@ -137,6 +137,7 @@
 </div>
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="scoreverloop.js"></script>
 <script>
 var sbClient = window.supabase.createClient(
   'https://hvpooifxqhovskwgzpbr.supabase.co',
@@ -207,7 +208,7 @@ function renderAll(compId, games) {
   var now = new Date();
   var todayVal = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
 
-  var standHTML = '<div class="card"><div class="card-head"><span class="card-title">Stand — laagste totaal wint</span>' +
+  var standHTML = '<div class="card"><div class="card-head"><span class="card-title"><button class="verloop-btn" onclick="ScoreVerloop.toon()">📈 Verloop</button>Stand — laagste totaal wint</span>' +
     '<div style="display:flex;align-items:center;gap:10px"><span style="font-size:12px;color:var(--text-muted)">'+games.length+' potjes</span>' +
     '<button class="del-comp-btn" onclick="deleteComp(\''+compId+'\')">Verwijder competitie</button></div></div>' +
     '<div class="card-body"><div class="stand-grid">'+
@@ -318,6 +319,8 @@ function showToast(msg) {
   var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove('show');},2500);
 }
+ScoreVerloop.init({titel:function(){return window.__svLabel||'';},lagerIsBeter:true,punten:function(g,p){var v=(g.s||{})[p];return typeof v==='number'?v:0;}});
+var _svRender=renderAll;renderAll=function(id,g){var c=comps.find(function(x){return x.id===id;});window.__svLabel=c?c.label:'';ScoreVerloop.zet(c?c.players:[],g);_svRender(id,g);};
 laadComps();
 </script>
 </body>
