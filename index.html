@@ -126,6 +126,7 @@
   .kind-apps label{display:flex;align-items:center;gap:5px;cursor:pointer;}
   .kind-apps .doel-in{width:60px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:16px;}
   .kind-apps .naam-in{width:120px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:16px;}
+  .btn-reset{background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-muted);cursor:pointer;font-size:12px;padding:4px 8px;white-space:nowrap;}
   .btn-del{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;padding:4px 8px;}
   .btn-del:hover{color:var(--red);}
   /* iOS zoomt in bij velden < 16px */
@@ -431,6 +432,7 @@ function renderLogin() {
     <div class="field"><label>Wachtwoord</label><input type="password" id="l-ww" placeholder="••••••••" autocomplete="current-password"></div>
     <button class="btn-primary" onclick="doLogin()">Inloggen</button>
     <div class="auth-error" id="l-error"></div>
+    <button class="btn-link" onclick="renderVergeten()">Wachtwoord vergeten?</button>
     <button class="btn-link" onclick="renderRegistreer()">Nog geen account? Registreren</button>
   `;
   document.getElementById('l-email').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
@@ -446,6 +448,46 @@ async function doLogin() {
   btn.disabled = true; btn.textContent = 'Inloggen…';
   const { error } = await sb.auth.signInWithPassword({ email, password: ww });
   if (error) { toonErr(err, 'Inloggen mislukt — controleer je gegevens.'); btn.disabled=false; btn.textContent='Inloggen'; }
+}
+
+// ── Wachtwoord vergeten: resetlink per mail, daarna nieuw wachtwoord instellen (?stelww=1) ──
+function renderVergeten() {
+  const vooraf = (document.getElementById('l-email') || {}).value || '';
+  document.getElementById('auth-card').innerHTML = `
+    <h2>Wachtwoord vergeten</h2>
+    <div class="auth-divider"></div>
+    <p>Vul je e-mailadres in. Je krijgt een link om een nieuw wachtwoord in te stellen.</p>
+    <div class="field"><label>E-mailadres</label><input type="email" id="v-email" placeholder="jouw@email.nl" autocomplete="email"></div>
+    <button class="btn-primary" id="v-btn" onclick="stuurReset()">Stuur resetlink</button>
+    <div class="auth-error" id="v-error"></div>
+    <div class="auth-success" id="v-success" style="display:none"></div>
+    <button class="btn-link" onclick="renderLogin()">Terug naar inloggen</button>`;
+  const inp = document.getElementById('v-email'); inp.value = vooraf;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') stuurReset(); });
+}
+async function stuurReset() {
+  const email = document.getElementById('v-email').value.trim().toLowerCase();
+  const err = document.getElementById('v-error'), suc = document.getElementById('v-success'), btn = document.getElementById('v-btn');
+  err.style.display = 'none'; suc.style.display = 'none';
+  if (!email) { toonErr(err, 'Vul je e-mailadres in.'); return; }
+  btn.disabled = true; btn.textContent = 'Versturen…';
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/?stelww=1' });
+  btn.disabled = false; btn.textContent = 'Stuur resetlink';
+  if (error) { toonErr(err, 'Versturen mislukt: ' + error.message); return; }
+  suc.textContent = 'Als dit adres bij ons bekend is, staat er nu een mail met een resetlink klaar. Kijk ook in je spam.';
+  suc.style.display = 'block';
+}
+
+// ── Beheer: resetlink sturen naar een gebruiker ──
+async function resetGebruiker(email, btn) {
+  const err = document.getElementById('b-error'), suc = document.getElementById('b-success');
+  err.style.display = 'none'; suc.style.display = 'none';
+  if (btn.dataset.zeker !== '1') { btn.dataset.zeker = '1'; btn.textContent = 'Zeker?'; setTimeout(() => { btn.dataset.zeker = ''; btn.textContent = 'Reset ww'; }, 4000); return; }
+  btn.disabled = true; btn.textContent = 'Bezig…';
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/?stelww=1' });
+  btn.disabled = false; btn.dataset.zeker = ''; btn.textContent = 'Reset ww';
+  if (error) { toonErr(err, 'Resetlink niet verstuurd: ' + error.message); return; }
+  suc.textContent = 'Resetlink verstuurd naar ' + email + '.'; suc.style.display = 'block';
 }
 
 // ── Registreer: email invoer + magic link ──
@@ -567,6 +609,7 @@ async function laadGebruikers() {
           <option value="kind" ${u.rol==='kind'?'selected':''}>Kind</option>
           <option value="admin" ${u.rol==='admin'?'selected':''}>Admin</option>
         </select>
+        <button class="btn-reset" onclick="resetGebruiker('${u.email}', this)" title="Stuur een resetlink voor het wachtwoord">Reset ww</button>
         <button class="btn-del" onclick="verwijderGebruiker('${u.email}')">✕</button>
       ` : `<span class="user-rol rol-admin">admin</span>`}
     </div>
