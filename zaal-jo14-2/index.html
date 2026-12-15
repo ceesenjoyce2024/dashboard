@@ -930,7 +930,7 @@ function leesPlak(tekst){
     const w=WED.find(x=>x.h===H.k&&x.a===A.k); if(!w) continue;
     gebruikt.add(j+1); if(gezien.has(w.id)) continue; gezien.add(w.id);
     const oud=S.uitslagen[w.id];
-    const st=(w.h===WIJ||w.a===WIJ)?"wij":!oud?"nieuw":(+oud[0]===s.a&&+oud[1]===s.b)?"zelfde":"anders";
+    const st=!oud?"nieuw":(+oud[0]===s.a&&+oud[1]===s.b)?"zelfde":"anders";
     r.push({m:w,s:[s.a,s.b],st,oud});
   }
   return r.sort((x,y)=>WED.indexOf(x.m)-WED.indexOf(y.m));
@@ -943,7 +943,7 @@ function viewPlak(){
   const P=PLAK, n=P?P.r.filter(x=>x.st==="nieuw"||x.st==="anders").length:0;
   const lab={nieuw:["Nieuw","#b8e07a"],anders:["Wijzigt",""],zelfde:["Staat er al",""],wij:["Eigen wedstrijd · overgeslagen",""]};
   return `<div class="sec">Uitslagen plakken</div><div class="card pad">
-  <p class="muted" style="margin:0 0 8px">Kopieer op hockey.nl de uitslagen van de poule (alles selecteren en kopiëren) en plak ze hier. Alleen wedstrijden zonder ${TEAMS[WIJ].n} worden ingevuld.</p>
+  <p class="muted" style="margin:0 0 8px">Kopieer op hockey.nl de uitslagen van de poule (alles selecteren en kopiëren) en plak ze hier.</p>
   <textarea class="in" id="plakT" rows="4" placeholder="Plak hier de tekst van hockey.nl">${P?esc(P.tekst):""}</textarea>
   <div class="flex" style="margin-top:8px"><button class="btn" data-act="plaklees">Lees uitslagen</button>${P?`<button class="btn sec2" data-act="plakweg">Wissen</button>`:""}</div>
   ${P?(P.r.length?`<div style="margin-top:10px">${P.r.map(x=>`<div class="sw" style="padding:7px 0"><div><b>${TEAMS[x.m.h].n} – ${TEAMS[x.m.a].n}</b><small>${fdat(x.m.datum)}${x.st==="anders"?` · was ${x.oud.join("–")}`:""}</small></div><div style="text-align:right;flex:none"><b style="font-size:17px">${x.s.join("–")}</b><small style="display:block;${x.st==="nieuw"?"color:#b8e07a":"opacity:.7"}">${lab[x.st][0]}</small></div></div>`).join("")}</div>

@@ -1,5 +1,5 @@
 // Haalt officiële uitslagen van poule B op hockey.nl en vult ze in de zaal-apps in
-// (alleen wedstrijden zonder Rosmalen; dat filter zit in importPlak in de app zelf).
+// (alle wedstrijden van de poule, ook die van Rosmalen).
 // Coachcodes komen uit GitHub-secrets. Zonder code: alleen lezen en tonen (droogtest).
 import { chromium } from "playwright";
 
