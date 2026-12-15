@@ -157,7 +157,7 @@ header.top:has(.admin-terug) .ververs{margin-left:8px}
 .btn.sm{padding:7px 11px;font-size:13px}
 .flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 label.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
-input.in,select.in{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px;width:100%;min-width:0}
+input.in,select.in,textarea.in{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px;width:100%;min-width:0}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}
 .sw+.sw{border-top:1px solid var(--line)}
 .sw small{display:block;color:var(--mut);font-size:12.5px}
@@ -698,7 +698,7 @@ function viewStand(){
   const r=stand(), n=Object.keys(S.uitslagen).length;
   return `<div class="sec">Stand · Poule B</div><div class="card"><table class="st"><thead><tr><th>#</th><th>Team</th><th>GS</th><th>PT</th><th>V</th><th>T</th><th>DS</th></tr></thead><tbody>${
     r.map((x,i)=>`<tr class="${x.k===WIJ?"me":""}"><td>${i+1}</td><td class="tn"><div class="tnw">${badge(x.k)}<span>${TEAMS[x.k].n}</span></div></td><td>${x.gs}</td><td>${x.pt}</td><td>${x.v}</td><td>${x.t}</td><td>${x.v-x.t>0?"+":""}${x.v-x.t}</td></tr>`).join("")
-  }</tbody></table></div><p class="muted" style="margin:10px 4px">${n} van ${WED.length} uitslagen ingevuld. GS gespeeld · PT punten (3/1/0) · V voor · T tegen · DS doelsaldo.${EDIT?" Tik in het programma op een wedstrijd om de uitslag in te vullen.":""}</p>`;
+  }</tbody></table></div><p class="muted" style="margin:10px 4px">${n} van ${WED.length} uitslagen ingevuld. GS gespeeld · PT punten (3/1/0) · V voor · T tegen · DS doelsaldo.${EDIT?" Tik in het programma op een wedstrijd om de uitslag in te vullen.":""}</p>${EDIT?viewPlak():""}`;
 }
 
 /* ---------- Speelsters + beschikbaarheid ---------- */
@@ -903,6 +903,43 @@ function sheetScore(id){
 /* =====================================================================
    ACTIES
    ===================================================================== */
+/* ===== Uitslagen plakken: tekst van hockey.nl -> uitslagen van wedstrijden zonder WIJ ===== */
+let PLAK=null; // {tekst, r:[{m,s,st}], los:[...]}
+const reEsc=w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function zoekwoorden(k){ const t=TEAMS[k]; return [...new Set([...(t.z||[]),t.n,...(t.vol?[t.vol.replace(/\s+z?[JM][OC]?\d.*$/i,"")]:[])].map(w=>w.toLowerCase().trim()).filter(Boolean))]; }
+function leesPlak(tekst){
+  const T=tekst.replace(/[–—−]/g,"-").replace(/ /g," "), low=T.toLowerCase(), tok=[];
+  Object.keys(TEAMS).forEach(k=>zoekwoorden(k).forEach(w=>{ const re=new RegExp("(^|[^a-z0-9à-ÿ])("+reEsc(w).replace(/[ \-]/g,"[ -]?")+")(?![a-zà-ÿ])","g"); let m;
+    while((m=re.exec(low))){ const i=m.index+m[1].length; tok.push({t:"team",k,i,e:i+m[2].length}); } }));
+  const re=/(?<![\w\-\/.:])(\d{1,2}) ?- ?(\d{1,2})(?![\w\-\/.:])/g; let m;
+  while((m=re.exec(T))) tok.push({t:"sc",a:+m[1],b:+m[2],i:m.index,e:m.index+m[0].length});
+  tok.sort((x,y)=>x.i-y.i||(y.e-y.i)-(x.e-x.i));
+  const T2=[]; tok.forEach(x=>{ const v=T2[T2.length-1]; if(v&&x.i<v.e) return; T2.push(x); }); // overlap weg (langste wint)
+  const r=[], gebruikt=new Set(), gezien=new Set();
+  for(let j=1;j<T2.length-1;j++){ const s=T2[j], H=T2[j-1], A=T2[j+1];
+    if(s.t!=="sc"||H.t!=="team"||A.t!=="team"||gebruikt.has(j-1)) continue;
+    if(s.i-H.e>40||A.i-s.e>40) continue;
+    const w=WED.find(x=>x.h===H.k&&x.a===A.k); if(!w) continue;
+    gebruikt.add(j+1); if(gezien.has(w.id)) continue; gezien.add(w.id);
+    const oud=S.uitslagen[w.id];
+    const st=(w.h===WIJ||w.a===WIJ)?"wij":!oud?"nieuw":(+oud[0]===s.a&&+oud[1]===s.b)?"zelfde":"anders";
+    r.push({m:w,s:[s.a,s.b],st,oud});
+  }
+  return r.sort((x,y)=>WED.indexOf(x.m)-WED.indexOf(y.m));
+}
+function viewPlak(){
+  const P=PLAK, n=P?P.r.filter(x=>x.st==="nieuw"||x.st==="anders").length:0;
+  const lab={nieuw:["Nieuw","#b8e07a"],anders:["Wijzigt",""],zelfde:["Staat er al",""],wij:["Eigen wedstrijd · overgeslagen",""]};
+  return `<div class="sec">Uitslagen plakken</div><div class="card pad">
+  <p class="muted" style="margin:0 0 8px">Kopieer op hockey.nl de uitslagen van de poule (alles selecteren en kopiëren) en plak ze hier. Alleen wedstrijden zonder ${TEAMS[WIJ].n} worden ingevuld.</p>
+  <textarea class="in" id="plakT" rows="4" placeholder="Plak hier de tekst van hockey.nl">${P?esc(P.tekst):""}</textarea>
+  <div class="flex" style="margin-top:8px"><button class="btn" data-act="plaklees">Lees uitslagen</button>${P?`<button class="btn sec2" data-act="plakweg">Wissen</button>`:""}</div>
+  ${P?(P.r.length?`<div style="margin-top:10px">${P.r.map(x=>`<div class="sw" style="padding:7px 0"><div><b>${TEAMS[x.m.h].n} – ${TEAMS[x.m.a].n}</b><small>${fdat(x.m.datum)}${x.st==="anders"?` · was ${x.oud.join("–")}`:""}</small></div><div style="text-align:right;flex:none"><b style="font-size:17px">${x.s.join("–")}</b><small style="display:block;${x.st==="nieuw"?"color:#b8e07a":"opacity:.7"}">${lab[x.st][0]}</small></div></div>`).join("")}</div>
+  ${n?`<button class="btn" data-act="plakok" style="margin-top:10px;width:100%">${n} uitslag${n===1?"":"en"} opslaan</button>`:`<p class="muted" style="margin:10px 0 0">Niets nieuws om op te slaan.</p>`}`
+  :`<p class="muted" style="margin:10px 0 0">Geen uitslagen herkend. Kopieer de lijst met uitslagen van de poule (met teamnamen en scores).</p>`):""}
+  </div>`;
+}
+
 async function wijzig(keys,melding){ herbereken(); render(); await bewaar(...keys); if(melding) toast(melding()); }
 function spreiding(){ let r=speeltijd().filter(x=>!isInv(x.id)).map(x=>x.wGesp+x.wGepl).filter(n=>n>0); if(!r.length) r=[0]; return {min:Math.min(...r),max:Math.max(...r)}; }
 const verdeelMelding=()=>{ const sp=spreiding(); return `Opnieuw verdeeld · ${sp.min}–${sp.max} wedstrijden per ${WD.sp}`; };
@@ -910,6 +947,9 @@ document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-tab],[data-act]"); if(!el) return;
   if(el.dataset.tab){ naarTab(el.dataset.tab); return; }
   const a=el.dataset.act, d=el.dataset;
+  if(a==="plaklees"){ const t=($("plakT")||{}).value||""; PLAK=t.trim()?{tekst:t,r:leesPlak(t)}:null; render(); return; }
+  if(a==="plakweg"){ PLAK=null; render(); return; }
+  if(a==="plakok"){ if(!PLAK) return; let n=0; PLAK.r.forEach(x=>{ if(x.st==="nieuw"||x.st==="anders"){ S.uitslagen[x.m.id]=[...x.s]; n++; } }); PLAK=null; await wijzig(["uitslagen"],()=>`${n} uitslag${n===1?"":"en"} opgeslagen`); return; }
   if(a==="filter"){ ALLEEN_WIJ=d.v==="1"; render(); }
   else if(a==="open"){ ga("w-"+d.id); }
   else if(a==="sp"){ ga("s-"+d.p); }
