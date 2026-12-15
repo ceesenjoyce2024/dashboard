@@ -703,7 +703,7 @@ function viewStand(){
   const r=stand(), n=Object.keys(S.uitslagen).length;
   return `<div class="sec">Stand · Poule B</div><div class="card"><table class="st"><thead><tr><th>#</th><th>Team</th><th>GS</th><th>PT</th><th>V</th><th>T</th><th>DS</th></tr></thead><tbody>${
     r.map((x,i)=>`<tr class="${x.k===WIJ?"me":""}"><td>${i+1}</td><td class="tn"><div class="tnw">${badge(x.k)}<span>${TEAMS[x.k].n}</span></div></td><td>${x.gs}</td><td>${x.pt}</td><td>${x.v}</td><td>${x.t}</td><td>${x.v-x.t>0?"+":""}${x.v-x.t}</td></tr>`).join("")
-  }</tbody></table></div><p class="muted" style="margin:10px 4px">${n} van ${WED.length} uitslagen ingevuld. GS gespeeld · PT punten (3/1/0) · V voor · T tegen · DS doelsaldo.${EDIT?" Tik in het programma op een wedstrijd om de uitslag in te vullen.":""}</p>${EDIT?viewPlak():""}`;
+  }</tbody></table></div><p class="muted" style="margin:10px 4px">${n} van ${WED.length} uitslagen ingevuld. GS gespeeld · PT punten (3/1/0) · V voor · T tegen · DS doelsaldo.${EDIT?" Tik in het programma op een wedstrijd om de uitslag in te vullen.":""}</p>`;
 }
 
 /* ---------- Speelsters + beschikbaarheid ---------- */
@@ -908,8 +908,7 @@ function sheetScore(id){
 /* =====================================================================
    ACTIES
    ===================================================================== */
-/* ===== Uitslagen plakken: tekst van hockey.nl -> uitslagen van wedstrijden zonder WIJ ===== */
-let PLAK=null; // {tekst, r:[{m,s,st}], los:[...]}
+/* ===== Uitslagen van hockey.nl inlezen (gebruikt door het automatisch ophalen via GitHub) ===== */
 const reEsc=w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 function zoekwoorden(k){ const t=TEAMS[k]; return [...new Set([...(t.z||[]),t.n,...(t.vol?[t.vol.replace(/\s+z?[JM][OC]?\d.*$/i,"")]:[])].map(w=>w.toLowerCase().trim()).filter(Boolean))]; }
 function leesPlak(tekst){
@@ -939,18 +938,6 @@ function leesPlak(tekst){
 window.importPlak=async function(tekst){ if(!EDIT) return {fout:"geen bewerkrechten"}; const r=leesPlak(tekst), nw=r.filter(x=>x.st==="nieuw"||x.st==="anders");
   nw.forEach(x=>{ S.uitslagen[x.m.id]=[...x.s]; }); if(nw.length) await wijzig(["uitslagen"],()=>`${nw.length} uitslag${nw.length===1?"":"en"} opgehaald`);
   return {gelezen:r.length, opgeslagen:nw.map(x=>`${x.m.id} ${TEAMS[x.m.h].n}-${TEAMS[x.m.a].n} ${x.s.join("-")}${x.st==="anders"?" (was "+x.oud.join("-")+")":""}`)}; };
-function viewPlak(){
-  const P=PLAK, n=P?P.r.filter(x=>x.st==="nieuw"||x.st==="anders").length:0;
-  const lab={nieuw:["Nieuw","#b8e07a"],anders:["Wijzigt",""],zelfde:["Staat er al",""],wij:["Eigen wedstrijd · overgeslagen",""]};
-  return `<div class="sec">Uitslagen plakken</div><div class="card pad">
-  <p class="muted" style="margin:0 0 8px">Kopieer op hockey.nl de uitslagen van de poule (alles selecteren en kopiëren) en plak ze hier.</p>
-  <textarea class="in" id="plakT" rows="4" placeholder="Plak hier de tekst van hockey.nl">${P?esc(P.tekst):""}</textarea>
-  <div class="flex" style="margin-top:8px"><button class="btn" data-act="plaklees">Lees uitslagen</button>${P?`<button class="btn sec2" data-act="plakweg">Wissen</button>`:""}</div>
-  ${P?(P.r.length?`<div style="margin-top:10px">${P.r.map(x=>`<div class="sw" style="padding:7px 0"><div><b>${TEAMS[x.m.h].n} – ${TEAMS[x.m.a].n}</b><small>${fdat(x.m.datum)}${x.st==="anders"?` · was ${x.oud.join("–")}`:""}</small></div><div style="text-align:right;flex:none"><b style="font-size:17px">${x.s.join("–")}</b><small style="display:block;${x.st==="nieuw"?"color:#b8e07a":"opacity:.7"}">${lab[x.st][0]}</small></div></div>`).join("")}</div>
-  ${n?`<button class="btn" data-act="plakok" style="margin-top:10px;width:100%">${n} uitslag${n===1?"":"en"} opslaan</button>`:`<p class="muted" style="margin:10px 0 0">Niets nieuws om op te slaan.</p>`}`
-  :`<p class="muted" style="margin:10px 0 0">Geen uitslagen herkend. Kopieer de lijst met uitslagen van de poule (met teamnamen en scores).</p>`):""}
-  </div>`;
-}
 
 async function wijzig(keys,melding){ herbereken(); render(); await bewaar(...keys); if(melding) toast(melding()); }
 function spreiding(){ let r=speeltijd().filter(x=>!isInv(x.id)).map(x=>x.wGesp+x.wGepl).filter(n=>n>0); if(!r.length) r=[0]; return {min:Math.min(...r),max:Math.max(...r)}; }
@@ -959,9 +946,6 @@ document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-tab],[data-act]"); if(!el) return;
   if(el.dataset.tab){ naarTab(el.dataset.tab); return; }
   const a=el.dataset.act, d=el.dataset;
-  if(a==="plaklees"){ const t=($("plakT")||{}).value||""; PLAK=t.trim()?{tekst:t,r:leesPlak(t)}:null; render(); return; }
-  if(a==="plakweg"){ PLAK=null; render(); return; }
-  if(a==="plakok"){ if(!PLAK) return; let n=0; PLAK.r.forEach(x=>{ if(x.st==="nieuw"||x.st==="anders"){ S.uitslagen[x.m.id]=[...x.s]; n++; } }); PLAK=null; await wijzig(["uitslagen"],()=>`${n} uitslag${n===1?"":"en"} opgeslagen`); return; }
   if(a==="filter"){ ALLEEN_WIJ=d.v==="1"; render(); }
   else if(a==="open"){ ga("w-"+d.id); }
   else if(a==="sp"){ ga("s-"+d.p); }
