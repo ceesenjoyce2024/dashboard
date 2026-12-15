@@ -213,6 +213,7 @@ const TEAMS={
   ZW:{n:"Zwart-Wit",k:"ZW",vol:"Zwart-Wit zJO14-11-C"}
 };
 const WIJ="ROS";
+const POULE="B";          // poule-letter op hockey.nl (voor uitslagen plakken / automatisch ophalen)
 const DAGEN=[
   {d:1,datum:"2026-12-05",w:[["DRU","BER","13:30"],["GZ","BER","14:20"],["DRU","GZ","15:10"],["ZW","OSS","15:30"],["OSS","UDE","16:20"],["ZW","UDE","17:10"]]},
   {d:2,datum:"2026-12-19",w:[["ROS","GZ","11:00"],["UDE","GZ","11:50"],["ROS","UDE","12:40"],["BER","ZW","15:00"],["ZW","DRU","15:50"],["BER","DRU","16:40"]]},
@@ -917,12 +918,15 @@ function leesPlak(tekst){
     while((m=re.exec(low))){ const i=m.index+m[1].length; tok.push({t:"team",k,i,e:i+m[2].length}); } }));
   const re=/(?<![\w\-\/.:])(\d{1,2}) ?- ?(\d{1,2})(?![\w\-\/.:])/g; let m;
   while((m=re.exec(T))) tok.push({t:"sc",a:+m[1],b:+m[2],i:m.index,e:m.index+m[0].length});
+  const pou=[]; const rp=/poule\s+([a-z])\b/gi; let q; while((q=rp.exec(T))) pou.push({i:q.index,l:q[1].toUpperCase()});
+  const pouleVan=i=>{ let l=null; pou.forEach(x=>{ if(x.i<i) l=x.l; }); return l; };
   tok.sort((x,y)=>x.i-y.i||(y.e-y.i)-(x.e-x.i));
   const T2=[]; tok.forEach(x=>{ const v=T2[T2.length-1]; if(v&&x.i<v.e) return; T2.push(x); }); // overlap weg (langste wint)
   const r=[], gebruikt=new Set(), gezien=new Set();
   for(let j=1;j<T2.length-1;j++){ const s=T2[j], H=T2[j-1], A=T2[j+1];
     if(s.t!=="sc"||H.t!=="team"||A.t!=="team"||gebruikt.has(j-1)) continue;
     if(s.i-H.e>40||A.i-s.e>40) continue;
+    const pl=pouleVan(H.i); if(pl&&typeof POULE!=="undefined"&&pl!==POULE) continue;
     const w=WED.find(x=>x.h===H.k&&x.a===A.k); if(!w) continue;
     gebruikt.add(j+1); if(gezien.has(w.id)) continue; gezien.add(w.id);
     const oud=S.uitslagen[w.id];
@@ -931,6 +935,10 @@ function leesPlak(tekst){
   }
   return r.sort((x,y)=>WED.indexOf(x.m)-WED.indexOf(y.m));
 }
+// Voor de geplande taak: tekst van hockey.nl inlezen en direct opslaan (alleen met bewerkrechten)
+window.importPlak=async function(tekst){ if(!EDIT) return {fout:"geen bewerkrechten"}; const r=leesPlak(tekst), nw=r.filter(x=>x.st==="nieuw"||x.st==="anders");
+  nw.forEach(x=>{ S.uitslagen[x.m.id]=[...x.s]; }); if(nw.length) await wijzig(["uitslagen"],()=>`${nw.length} uitslag${nw.length===1?"":"en"} opgehaald`);
+  return {gelezen:r.length, opgeslagen:nw.map(x=>`${x.m.id} ${TEAMS[x.m.h].n}-${TEAMS[x.m.a].n} ${x.s.join("-")}${x.st==="anders"?" (was "+x.oud.join("-")+")":""}`)}; };
 function viewPlak(){
   const P=PLAK, n=P?P.r.filter(x=>x.st==="nieuw"||x.st==="anders").length:0;
   const lab={nieuw:["Nieuw","#b8e07a"],anders:["Wijzigt",""],zelfde:["Staat er al",""],wij:["Eigen wedstrijd · overgeslagen",""]};
