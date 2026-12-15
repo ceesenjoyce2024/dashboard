@@ -62,7 +62,7 @@ for (const t of TEAMS) {
     for (let poging = 1; poging <= 2 && !tekst; poging++) {
       try { tekst = await leesUitslagen(page, t.team); } catch (e) { if (poging === 2) throw e; await wacht(3000); }
     }
-    const n = (tekst.match(/\d+-\d+/g) || []).length;
+    const n = tekst.split("\n").filter((r) => /^\s*\d{1,2}\s*-\s*\d{1,2}\s*$/.test(r)).length;
     console.log(`${t.naam}: ${n} uitslagen gelezen in poule ${POULE}`);
     if (!tekst) continue;
     if (!t.code) { console.log(`${t.naam}: geen coachcode ingesteld, droogtest:\n${tekst}`); continue; }
