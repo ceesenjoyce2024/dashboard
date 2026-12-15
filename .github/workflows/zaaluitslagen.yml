@@ -1,0 +1,24 @@
+name: Zaaluitslagen ophalen
+on:
+  schedule:
+    - cron: "7 8-21 * 12,1,2 0,6"   # za/zo 09:07–22:07 Nederlandse tijd, elk uur
+    - cron: "59 22 * 12,1,2 1-5"    # ma–vr 23:59 Nederlandse tijd
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/zaaluitslagen.yml", ".github/scripts/zaaluitslagen.mjs"]
+concurrency: { group: zaaluitslagen, cancel-in-progress: false }
+jobs:
+  ophalen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github/scripts }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node .github/scripts/zaaluitslagen.mjs
+        env:
+          ZAAL_MO12_CODE: ${{ secrets.ZAAL_MO12_CODE }}
+          ZAAL_JO14_CODE: ${{ secrets.ZAAL_JO14_CODE }}
