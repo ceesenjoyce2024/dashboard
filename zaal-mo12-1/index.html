@@ -688,18 +688,26 @@ function viewProgramma(){
 }
 
 /* ---------- Stand ---------- */
+// puntenaftrek: S.instellingen.straf = {wedstrijdId:{h:punten,a:punten,r:"reden"}}
+const strafVan=id=>(S.instellingen.straf||{})[id]||{};
+function strafLijst(){ const out=[];
+  Object.entries(S.instellingen.straf||{}).forEach(([id,x])=>{ const m=WED.find(q=>q.id===id); if(!m) return;
+    if(+x.h>0) out.push({k:m.h,n:+x.h,m,r:x.r||""}); if(+x.a>0) out.push({k:m.a,n:+x.a,m,r:x.r||""}); });
+  return out; }
 function stand(){
   const s={}; Object.keys(TEAMS).forEach(k=>s[k]={k,gs:0,pt:0,v:0,t:0});
   WED.forEach(m=>{ const u=S.uitslagen[m.id]; if(!u||m.afgelast) return; const[a,b]=u.map(Number);
     const H=s[m.h],A=s[m.a]; H.gs++;A.gs++; H.v+=a;H.t+=b;A.v+=b;A.t+=a;
     if(a>b)H.pt+=3; else if(b>a)A.pt+=3; else {H.pt++;A.pt++;} });
+  // puntenaftrek (straf), vastgelegd bij een wedstrijd; telt ook als de uitslag (nog) ontbreekt
+  strafLijst().forEach(x=>{ if(s[x.k]){ s[x.k].pt-=x.n; s[x.k].straf=(s[x.k].straf||0)+x.n; } });
   return Object.values(s).sort((x,y)=>y.pt-x.pt||(y.v-y.t)-(x.v-x.t)||y.v-x.v||TEAMS[x.k].n.localeCompare(TEAMS[y.k].n));
 }
 function viewStand(){
   const r=stand(), n=Object.keys(S.uitslagen).length;
   return `<div class="sec">Stand · Poule B</div><div class="card"><table class="st"><thead><tr><th>#</th><th>Team</th><th>GS</th><th>PT</th><th>V</th><th>T</th><th>DS</th></tr></thead><tbody>${
-    r.map((x,i)=>`<tr class="${x.k===WIJ?"me":""}"><td>${i+1}</td><td class="tn"><div class="tnw">${badge(x.k)}<span>${TEAMS[x.k].n}</span></div></td><td>${x.gs}</td><td>${x.pt}</td><td>${x.v}</td><td>${x.t}</td><td>${x.v-x.t>0?"+":""}${x.v-x.t}</td></tr>`).join("")
-  }</tbody></table></div><p class="muted" style="margin:10px 4px">${n} van ${WED.length} uitslagen ingevuld. GS gespeeld · PT punten (3/1/0) · V voor · T tegen · DS doelsaldo.${EDIT?" Tik in het programma op een wedstrijd om de uitslag in te vullen.":""}</p>`;
+    r.map((x,i)=>`<tr class="${x.k===WIJ?"me":""}"><td>${i+1}</td><td class="tn"><div class="tnw">${badge(x.k)}<span>${TEAMS[x.k].n}</span></div></td><td>${x.gs}</td><td>${x.pt}${x.straf?'<sup style="color:var(--or2)">*</sup>':""}</td><td>${x.v}</td><td>${x.t}</td><td>${x.v-x.t>0?"+":""}${x.v-x.t}</td></tr>`).join("")
+  }</tbody></table></div>${strafLijst().length?`<p class="muted" style="margin:10px 4px 0"><b style="color:var(--or2)">* Puntenaftrek:</b> ${strafLijst().map(x=>`${TEAMS[x.k].n} −${x.n} (${fdat(x.m.datum)} ${TEAMS[x.m.h].n}–${TEAMS[x.m.a].n}${x.r?`, ${esc(x.r)}`:""})`).join(" · ")}</p>`:""}<p class="muted" style="margin:10px 4px">${n} van ${WED.length} uitslagen ingevuld. GS gespeeld · PT punten (3/1/0) · V voor · T tegen · DS doelsaldo.${EDIT?" Tik in het programma op een wedstrijd om de uitslag in te vullen.":""}</p>`;
 }
 
 /* ---------- Speelsters + beschikbaarheid ---------- */
@@ -896,6 +904,10 @@ function sheetScore(id){
     ${m.verplaatst?`<p class="muted" style="margin:6px 0 0">Origineel: ${fdat(m.orgDatum,1)} · ${m.orgT} · <button class="chip" data-act="wedorg" data-id="${id}">Herstel origineel</button></p>`:""}
     <label class="f">Uitslag</label>
     <div class="scorein"><span class="h">${tnaam(m.h)}</span><input class="in" id="sH" type="number" min="0" inputmode="numeric" value="${u[0]}"><span>–</span><input class="in" id="sA" type="number" min="0" inputmode="numeric" value="${u[1]}"><span class="a">${tnaam(m.a)}</span></div>
+    <label class="f">Puntenaftrek (straf)</label>
+    <div class="scorein"><span class="h">${tnaam(m.h)}</span><input class="in" id="pH" type="number" min="0" inputmode="numeric" placeholder="0" value="${strafVan(id).h||""}"><span>–</span><input class="in" id="pA" type="number" min="0" inputmode="numeric" placeholder="0" value="${strafVan(id).a||""}"><span class="a">${tnaam(m.a)}</span></div>
+    <input class="in" id="pR" type="text" placeholder="Reden (optioneel)" value="${esc(strafVan(id).r||"")}" style="margin-top:8px">
+    <p class="muted" style="margin:6px 0 0">Aantal punten dat dat team in de stand inlevert. Leeg of 0 = geen aftrek.</p>
     <div class="flex"><button class="btn" data-act="scoreok" data-id="${id}">Opslaan</button>${S.uitslagen[id]?`<button class="btn sec2" data-act="scorewis" data-id="${id}">Uitslag wissen</button>`:""}<button class="btn sec2" data-act="sluit">Annuleren</button></div>
     ${(m.h===WIJ||m.a===WIJ)?'<p class="muted">Met een uitslag telt deze wedstrijd als gespeeld en ligt de opstelling vast.</p>':""}
   </div></div>`;
@@ -955,6 +967,10 @@ document.addEventListener("click",async e=>{
     const b=BASIS.find(q=>q.id===id), nd=$("wD").value||b.orgDatum, nt=$("wT").value||b.orgT;
     S.instellingen.wedWijz=S.instellingen.wedWijz||{};
     if(nd===b.orgDatum&&nt===b.orgT) delete S.instellingen.wedWijz[id]; else S.instellingen.wedWijz[id]={datum:nd,t:nt};
+    // puntenaftrek
+    { const ph=Math.max(0,parseInt($("pH").value)||0), pa=Math.max(0,parseInt($("pA").value)||0), pr=$("pR").value.trim();
+      S.instellingen.straf=S.instellingen.straf||{};
+      if(ph||pa) S.instellingen.straf[id]={h:ph,a:pa,...(pr?{r:pr}:{})}; else delete S.instellingen.straf[id]; }
     if(x===""||y===""){ $("sheet").innerHTML=""; await wijzig(keys); return; }
     S.uitslagen[id]=[+x,+y]; keys.push("uitslagen");
     if(PLAN[id]&&!S.opstellingen[id]){ const p=PLAN[id]; S.opstellingen[id]={form:p.form,t1:p.t1,t2:p.t2,tr:p.tr}; keys.push("opstellingen"); }
