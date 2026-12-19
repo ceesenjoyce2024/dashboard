@@ -4,6 +4,8 @@ on:
     - cron: "5,35 8-21 * 12,1,2 0,6"   # za/zo 09:05–22:35 Nederlandse tijd, op :05 en :35
     - cron: "59 22 * 12,1,2 1-5"    # ma–vr 23:59 Nederlandse tijd
   workflow_dispatch:
+    inputs:
+      debug: { description: "Toon gelezen tekst", required: false, default: "" }
   push:
     branches: [main]
     paths: [".github/workflows/zaaluitslagen.yml", ".github/scripts/zaaluitslagen.mjs"]
@@ -22,3 +24,4 @@ jobs:
         env:
           ZAAL_MO12_CODE: ${{ secrets.ZAAL_MO12_CODE }}
           ZAAL_JO14_CODE: ${{ secrets.ZAAL_JO14_CODE }}
+          ZAAL_DEBUG: ${{ github.event.inputs.debug }}

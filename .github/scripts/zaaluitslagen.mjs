@@ -39,6 +39,7 @@ async function leesUitslagen(page, url) {
     if (!b) throw new Error("geen uitslagen-knop");
     b.click();
     let t = ""; for (let i = 0; i < 30; i++) { await w(500); t = [...sr.children].map((c) => c.innerText || "").join("\n").replace(/\n{2,}/g, "\n"); if (/\nUitslagen\n[\s\S]*\d+-\d+/.test(t)) break; }
+    window.__ruw = t;
     const L = t.split(/\nUitslagen\n/).pop().split("\n"), out = [];
     for (let i = 0; i < L.length; i++) if (re.test(L[i].trim())) out.push(L[i], L[i + 1], L[i + 2], L[i + 3]);
     return out.join("\n");
@@ -64,6 +65,7 @@ for (const t of TEAMS) {
     }
     const n = tekst.split("\n").filter((r) => /^\s*\d{1,2}\s*-\s*\d{1,2}\s*$/.test(r)).length;
     console.log(`${t.naam}: ${n} uitslagen gelezen in poule ${POULE}`);
+    if (process.env.ZAAL_DEBUG) { console.log("GELEZEN:\n" + tekst); console.log("RUW:\n" + (await page.evaluate(() => window.__ruw || "")).slice(0, 6000)); }
     if (!tekst) continue;
     if (!t.code) { console.log(`${t.naam}: geen coachcode ingesteld, droogtest:\n${tekst}`); continue; }
     const r = await invullen(page, t, tekst);
