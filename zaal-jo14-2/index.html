@@ -625,7 +625,7 @@ function speeltijd(){
     new Set([...p.t1,...p.t2].filter(Boolean)).forEach(id=>{ if(!r[id])return; gespeeld?r[id].wGesp++:r[id].wGepl++; });
     p.tr.forEach(id=>{ if(r[id]) r[id].trib++; });
     if(p.res&&r[p.res]) r[p.res].res++;
-    veld().forEach(s=>{ if(!aanwezig(s.id,m)) r[s.id].afw++; });
+    veld().forEach(s=>{ if(!s.invaller&&!aanwezig(s.id,m)) r[s.id].afw++; });
   });
   return Object.values(r);
 }
@@ -757,10 +757,10 @@ function viewSpeelster(id){
   const posNm=({K:"Keeper",V:"Verdediging",M:"Middenveld",A:"Aanval",MA:"Middenveld / aanval",VMA:"Verdediging / middenveld / aanval"}[sp.pos]||sp.pos)+(sp.invaller?" · invaller":"");
   let h=`<button class="back" data-act="terug"><b>‹</b>Terug</button>
   <div class="mhead" style="text-align:center"><div style="font-size:22px;font-weight:800">${esc(sp.naam)}${ADMIN&&sp.voorrang?' <span style="color:var(--or2)">★</span>':""}</div><div class="muted">${posNm}</div></div>`;
-  if(st) h+=`<div class="stats"><div><b>${st.wGesp+st.wGepl}</b><span>wedstrijden${st.wGesp?` · ${st.wGesp} gesp.`:""}</span></div><div><b>${st.trib}×</b><span>tribune</span></div><div><b>${st.afw}×</b><span>afwezig</span></div></div>`;
+  if(st) h+=`<div class="stats"><div><b>${st.wGesp+st.wGepl}</b><span>wedstrijden${st.wGesp?` · ${st.wGesp} gesp.`:""}</span></div><div><b>${st.trib}×</b><span>tribune</span></div>${sp.invaller?"":`<div><b>${st.afw}×</b><span>afwezig</span></div>`}</div>`;
   else h+=`<p class="muted" style="text-align:center">Speelt alle wedstrijden als keeper.</p>`;
   h+=`<div class="sec">Wedstrijden</div><div class="card">`+RW.map(m=>{
-    const p=PLAN[m.id]; let lab='<span class="stweg">Afwezig</span>';
+    const p=PLAN[m.id]; let lab=sp.invaller&&!aanwezig(id,m)?'<span class="sttr" style="opacity:.6">Niet ingezet</span>':'<span class="stweg">Afwezig</span>';
     if(p){ const i1=p.t1.indexOf(id), i2=p.t2.indexOf(id), F=FORM[p.form];
       if(sp.pos==="K") lab=(keeperVoor(m)||{}).id===id?'<span class="st1" style="background:#b8e07a;color:#1d2a0c">Keeper</span>':aanwezig(id,m)?'<span class="sttr">Reserve-keeper</span>':lab;
       else if(i1>=0&&i2>=0) lab=`<span class="st1">Team 1 · ${F.slots[i1].l}</span><span class="st2">Team 2 · ${F.slots[i2].l}</span>`;
@@ -861,7 +861,7 @@ function viewWedstrijd(id){
   const m=RW.find(x=>x.id===id), p=PLAN[id], u=S.uitslagen[id], F=FORM[p.form];
   const thuis=m.h===WIJ, vast=keeper(), kp=keeperVoor(m);
   const kpWeg=vast&&!aanwezig(vast.id,m);
-  const weg=veld().filter(s=>!aanwezig(s.id,m)).map(s=>s.id);
+  const weg=veld().filter(s=>!s.invaller&&!aanwezig(s.id,m)).map(s=>s.id);   // niet-ingezette invallers niet tonen
   const team=p[TEAMSEL];
   const tok=(sid,s,i)=>{ if(!sid) return `<span class="tok ${TEAMSEL}" style="left:${s.x}%;top:${s.y}%"><i>?</i><b>leeg</b></span>`;
     const sel=RUIL&&RUIL.t===TEAMSEL&&RUIL.i===i;
