@@ -82,6 +82,7 @@ table.st tr.me td{color:var(--or2);font-weight:700}
 .cell{width:32px;height:30px;border-radius:9px;border:0;font-size:12px;font-weight:700}
 .cell.ja{background:rgba(60,207,122,.16);color:var(--ok)}
 .cell.nee{background:rgba(255,92,92,.16);color:var(--bad)}
+.cell.leeg{background:rgba(255,255,255,.05);color:var(--mut,#8a97ad);font-weight:600}
 .cell.w1,.cell.w2{background:rgba(255,190,60,.16);color:#ffc95a}
 .cell:disabled{opacity:.55;cursor:default}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);padding:10px 12px}
@@ -715,9 +716,9 @@ const BS=[["ja","✓"],["nee","✗"],["w1","1e"],["w2","2e"]];
 function viewSpeelsters(){
   const dagLab=RDAGEN.map(d=>`<th>${fdat(d)}</th>`).join("");
   const rij=p=>`<tr><td class="nm"><button class="lnk" data-act="sp" data-p="${p.id}">${esc(p.naam)}</button><span class="pos ${p.invaller?"INV":p.pos}">${p.invaller?"inv":p.pos==="MA"?"M/A":p.pos==="VMA"?"V/M/A":p.pos}</span></td>${
-    RDAGEN.map(d=>{const st=(S.beschikbaarheid[p.id]||{})[d]||(p.invaller?"nee":"ja"); const lab=BS.find(b=>b[0]===st)[1];
+    RDAGEN.map(d=>{const st=(S.beschikbaarheid[p.id]||{})[d]||(p.invaller?"nee":"ja"); const leeg=p.invaller&&st==="nee"; const lab=leeg?"–":BS.find(b=>b[0]===st)[1];
       const gesp=RW.filter(m=>m.dag===d).every(m=>S.uitslagen[m.id]);
-      return `<td><button class="cell ${st}" data-act="besch" data-p="${p.id}" data-d="${d}" ${(!EDIT||gesp)?"disabled":""}>${lab}</button></td>`}).join("")}</tr>`;
+      return `<td><button class="cell ${leeg?"leeg":st}" data-act="besch" data-p="${p.id}" data-d="${d}" ${(!EDIT||gesp)?"disabled":""}>${lab}</button></td>`}).join("")}</tr>`;
   const abc=l=>l.sort((a,b)=>a.naam.localeCompare(b.naam,"nl"));
   const groepen=[["Keeper",abc(S.speelsters.filter(p=>!p.invaller&&p.pos==="K"))],["Verdediging",abc(S.speelsters.filter(p=>!p.invaller&&p.pos==="V"))],["Middenveld / aanval",abc(S.speelsters.filter(p=>!p.invaller&&["M","A","MA"].includes(p.pos)))],["Overal inzetbaar",abc(S.speelsters.filter(p=>!p.invaller&&p.pos==="VMA"))],["Invallers",abc(S.speelsters.filter(p=>p.invaller))]];
   const plak=RDAGEN.length<=7;
@@ -725,7 +726,7 @@ function viewSpeelsters(){
   <div class="card grid${plak?" plak":""}"><table><thead><tr><th>${WD.Sp}</th>${dagLab}</tr></thead><tbody>${
     groepen.map(([g,ps])=>ps.length?`<tr><td colspan="${RDAGEN.length+1}" class="muted" style="padding-top:12px">${g}</td></tr>`+ps.map(rij).join(""):"").join("")
   }</tbody></table>
-  <div class="legend"><span><i style="background:rgba(60,207,122,.35)"></i>✓ aanwezig</span><span><i style="background:rgba(255,92,92,.35)"></i>✗ afwezig</span><span><i style="background:rgba(255,190,60,.35)"></i>1e / 2e alleen die wedstrijd</span></div></div>
+  <div class="legend"><span><i style="background:rgba(60,207,122,.35)"></i>✓ aanwezig</span><span><i style="background:rgba(255,92,92,.35)"></i>✗ afwezig</span><span><i style="background:rgba(255,190,60,.35)"></i>1e / 2e alleen die wedstrijd</span><span><i style="background:rgba(255,255,255,.12)"></i>– invaller niet ingezet</span></div></div>
   <p class="muted" style="margin:10px 4px">${EDIT?`Tik op een vakje om te wisselen. De verdeling wordt direct opnieuw berekend; gespeelde wedstrijden blijven zoals ${WD.ze} waren.`:"Alleen de beheerder kan aanwezigheid aanpassen."} ${(()=>{const vrij=DAGLIJST.filter(d=>!RDAGEN.includes(d)).map(d=>fdat(d));return vrij.length?`Rosmalen speelt niet op ${vrij.join(" en ")}.`:""})()}</p>`;
 }
 
