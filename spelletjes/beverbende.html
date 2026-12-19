@@ -80,6 +80,10 @@
   .score-cell.winner::after { content: ' ✓'; font-size: 11px; }
   .del-btn { padding: 3px 8px; border-radius: 6px; border: 1px solid var(--sand-dark); background: none; color: var(--text-muted); cursor: pointer; font-size: 11px; }
   .del-btn:hover { background: var(--red-light); color: var(--red); }
+  .edit-btn { padding: 3px 7px; border-radius: 6px; border: 1px solid var(--sand-dark); background: none; color: var(--text-muted); cursor: pointer; font-size: 11px; }
+  .act-cell { width: 36px; text-align: right; } .act-cell button { display: block; margin-left: auto; } .act-cell .edit-btn { margin-bottom: 4px; }
+  .btn-cancel-edit { width: 100%; margin-top: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--sand-dark); background: none; color: var(--text-muted); font-size: 14px; cursor: pointer; }
+  tr.editing td { background: var(--sand); }
   .del-comp-btn { font-size: 11px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--sand-dark); background: none; color: var(--text-muted); cursor: pointer; }
   .del-comp-btn:hover { background: var(--red-light); color: var(--red); }
   .games-wrap { overflow-x: auto; }
@@ -164,6 +168,7 @@ async function laadGames(compId) {
   if (res.error) { console.error(res.error); return; }
   var games = res.data.map(function(r){ return {key:r.id, d:r.datum, s:r.scores}; });
   games.sort(function(a,b){ return a.d.split('-').reverse().join('').localeCompare(b.d.split('-').reverse().join('')); });
+  editKey = null; gamesById = {}; games.forEach(function(g){ gamesById[g.key] = g; });
   renderAll(compId, games);
 }
 
@@ -228,23 +233,24 @@ function renderAll(compId, games) {
       '<input type="number" id="sc_'+p+'" min="0" value="0" inputmode="numeric"></div>';
   }).join('');
 
-  var formHTML = '<div class="card"><div class="card-head"><span class="card-title">Potje toevoegen</span></div>'+
+  var formHTML = '<div class="card" id="formCard"><div class="card-head"><span class="card-title" id="formTitle">Potje toevoegen</span></div>'+
     '<div class="card-body"><div class="form-grid">'+
     '<div class="form-row"><label>Datum</label><input type="date" id="new_date" value="'+todayVal+'"></div>'+
     '<div class="score-inputs">'+scoreInputs+'</div>'+
     '<p class="hint">Vul de resterende punten in hand in. Laagste score = winnaar.</p>'+
-    '<button class="btn-save" onclick="saveGame(\''+compId+'\')">Potje opslaan</button>'+
+    '<button class="btn-save" id="saveBtn" onclick="saveGame(\''+compId+'\')">Potje opslaan</button>'+
+    '<button class="btn-cancel-edit" id="cancelEditBtn" style="display:none" onclick="stopEdit(\''+compId+'\')">Annuleren</button>'+
     '</div></div></div>';
 
   var tableRows = [].concat(games).reverse().map(function(g){
     var sc=g.s||{}; var winner=getWinner(sc);
-    return '<tr><td class="date-cell">'+g.d+'</td>'+
+    return '<tr id="row_'+g.key+'"><td class="date-cell">'+g.d+'</td>'+
       players.map(function(p){
         var val = (p in sc && sc[p] !== null && sc[p] !== undefined) ? sc[p] : '—';
         var isWinner = (p === winner && val !== '—');
         return '<td class="score-cell'+(isWinner?' winner':'')+'">'+val+'</td>';
       }).join('')+
-      '<td style="text-align:right;width:36px"><button class="del-btn" onclick="deleteGame(\''+compId+'\',\''+g.key+'\')">✕</button></td></tr>';
+      '<td class="act-cell"><button class="edit-btn" onclick="startEdit(\''+compId+'\',\''+g.key+'\')" aria-label="Wijzigen">✏️</button><button class="del-btn" onclick="deleteGame(\''+compId+'\',\''+g.key+'\')">✕</button></td></tr>';
   }).join('');
 
   var tableHTML = '<div class="card"><div class="card-head"><span class="card-title">Alle potjes</span></div>'+
@@ -265,12 +271,42 @@ async function saveGame(compId) {
   var dateStr = parts[2]+'-'+parts[1]+'-'+parts[0];
   var scores = {};
   comp.players.forEach(function(p){ scores[p]=parseInt(document.getElementById('sc_'+p).value)||0; });
-  var newId = String(Date.now())+Math.random().toString(36).substr(2,5);
-  var res = await sbClient.from('beverbende_games').insert({id:newId,comp_id:compId,datum:dateStr,scores:scores});
+  var res;
+  if (editKey) {
+    res = await sbClient.from('beverbende_games').update({datum:dateStr,scores:scores}).eq('id',editKey);
+  } else {
+    var newId = String(Date.now())+Math.random().toString(36).substr(2,5);
+    res = await sbClient.from('beverbende_games').insert({id:newId,comp_id:compId,datum:dateStr,scores:scores});
+  }
   if (res.error) { showToast('Fout bij opslaan'); console.error(res.error); return; }
-  showToast('Potje opgeslagen ✓');
+  showToast(editKey ? 'Potje gewijzigd ✓' : 'Potje opgeslagen ✓');
   comp.players.forEach(function(p){ document.getElementById('sc_'+p).value=0; });
   laadGames(compId);
+}
+
+var editKey = null, gamesById = {};
+function startEdit(compId, key) {
+  var g = gamesById[key]; if (!g) return;
+  var comp = comps.find(function(c){return c.id===compId;});
+  editKey = key;
+  var p = g.d.split('-'); document.getElementById('new_date').value = p[2]+'-'+p[1]+'-'+p[0];
+  comp.players.forEach(function(pl){ var v = g.s ? g.s[pl] : null; document.getElementById('sc_'+pl).value = (v===null||v===undefined) ? 0 : v; });
+  document.getElementById('formTitle').textContent = 'Potje wijzigen ('+g.d+')';
+  document.getElementById('saveBtn').textContent = 'Wijziging opslaan';
+  document.getElementById('cancelEditBtn').style.display = '';
+  document.querySelectorAll('tr.editing').forEach(function(r){ r.classList.remove('editing'); });
+  var row = document.getElementById('row_'+key); if (row) row.classList.add('editing');
+  document.getElementById('formCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function stopEdit(compId) {
+  var comp = comps.find(function(c){return c.id===compId;});
+  editKey = null;
+  var t = new Date(); document.getElementById('new_date').value = t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  comp.players.forEach(function(pl){ document.getElementById('sc_'+pl).value = 0; });
+  document.getElementById('formTitle').textContent = 'Potje toevoegen';
+  document.getElementById('saveBtn').textContent = 'Potje opslaan';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  document.querySelectorAll('tr.editing').forEach(function(r){ r.classList.remove('editing'); });
 }
 
 async function deleteGame(compId, key) {
