@@ -1,7 +1,7 @@
 name: Zaaluitslagen ophalen
 on:
   # Planning staat in Supabase (pg_cron, jobs zaal_uitslagen_weekend en zaal_uitslagen_doordeweeks):
-  # za/zo 09:05–22:35 op :05 en :35, ma–vr 23:59. GitHub's eigen planner was te onbetrouwbaar.
+  # za/zo 09:00–22:30 op :00 en :30, ma–vr 23:59. GitHub's eigen planner was te onbetrouwbaar.
   workflow_dispatch:
     inputs:
       debug: { description: "Toon gelezen tekst", required: false, default: "" }
