@@ -52,6 +52,16 @@
   .spel-kop:first-child { margin-top: 0; }
   .spel-kop img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; }
   .leeg { font-size: 13px; color: var(--text-muted); padding: 2px 0 4px 36px; }
+  .terug-knop { background: none; border: none; color: var(--olive); font-weight: 600; font-size: 14px; padding: 0 0 14px; cursor: pointer; font-family: var(--sans); }
+  .tile-wrap img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; display: block; }
+  .arch-lijst { background: var(--card-bg); border: 1px solid var(--sand-dark); border-radius: var(--radius-lg); overflow: hidden; }
+  .arch-rij { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--sand-dark); text-decoration: none; color: inherit; }
+  .arch-rij:last-child { border-bottom: none; }
+  .arch-rij:hover { background: #edeade; }
+  .arch-naam { font-weight: 600; font-size: 15px; color: var(--text); }
+  .arch-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .arch-datum { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .aantal { font-size: 12px; color: var(--text-muted); background: var(--sand-light); border: 1px solid var(--sand-dark); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
   .status { font-size: 14px; color: var(--text-muted); text-align: center; padding: 30px 0; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -59,40 +69,63 @@
 </head>
 <body>
 <header>
-  <a href="index.html?v=2027-01-01c" class="back-btn">‹ Spelletjes</a>
+  <a href="index.html?v=2027-01-01d" class="back-btn">‹ Spelletjes</a>
   <span class="trophy">🗄️</span>
   <h1>Archief</h1>
 </header>
 <main>
-  <p class="intro">Bewaarde competities van alle spellen. Tik op een competitie voor het podium, de eindstand en alle potjes.</p>
+  <p class="intro" id="intro"></p>
   <div id="lijst"><div class="status">Laden…</div></div>
 </main>
 <script>
 var sbClient = window.supabase.createClient('https://hvpooifxqhovskwgzpbr.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2cG9vaWZ4cWhvdnNrd2d6cGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzQ1MzQsImV4cCI6MjA5NzAxMDUzNH0.zM3vFf6RB7uE4QoLP2uYdPe2AMI9NPJPFWqxQ_M2A3g');
-var VERSIE = '2027-01-01c';
+var VERSIE = '2027-01-01d';
 var SPELLEN = [
-  { naam: 'Rummikub',    tabel: 'rummikub_comps',    pagina: 'rummikub.html',    icoon: '<img src="rummikub-joker.png" alt="">' },
-  { naam: 'Beverbende',  tabel: 'beverbende_comps',  pagina: 'beverbende.html',  icoon: '🦫' },
-  { naam: 'Regenwormen', tabel: 'regenwormen_comps', pagina: 'regenwormen.html', icoon: '🪱' },
-  { naam: 'Bananas',     tabel: 'bananas_comps',     pagina: 'bananas.html',     icoon: '🍌' }
+  { key: 'rummikub',    naam: 'Rummikub',    tabel: 'rummikub_comps',    icoon: '<div class="tile-wrap"><img src="rummikub-joker.png" alt=""></div>' },
+  { key: 'beverbende',  naam: 'Beverbende',  tabel: 'beverbende_comps',  icoon: '<div class="game-icon">🦫</div>' },
+  { key: 'regenwormen', naam: 'Regenwormen', tabel: 'regenwormen_comps', icoon: '<div class="game-icon">🪱</div>' },
+  { key: 'bananas',     naam: 'Bananas',     tabel: 'bananas_comps',     icoon: '<div class="game-icon">🍌</div>' }
 ];
+var DATA = {};
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function datumNL(iso){if(!iso)return'';var p=iso.split('-');return p[2]+'-'+p[1]+'-'+p[0];}
+function zetUrl(spel){var u=new URL(location.href);if(spel)u.searchParams.set('spel',spel);else u.searchParams.delete('spel');history.replaceState(null,'',u.pathname+u.search);}
+
 async function laad(){
-  var res = await Promise.all(SPELLEN.map(function(s){ return sbClient.from(s.tabel).select('id,label,players,gearchiveerd_op').eq('gearchiveerd', true).order('gearchiveerd_op', {ascending:false}); }));
+  var res = await Promise.all(SPELLEN.map(function(s){ return sbClient.from(s.tabel).select('id,label,players,gearchiveerd_op').eq('gearchiveerd', true); }));
   if (res.some(function(r){return r.error;})) { res.forEach(function(r){if(r.error)console.error(r.error);}); document.getElementById('lijst').innerHTML='<div class="status">Laden mislukt</div>'; return; }
-  var totaal = 0;
-  var html = SPELLEN.map(function(s, i){
-    var rijen = res[i].data; totaal += rijen.length;
-    return '<div class="spel-kop">' + s.icoon + ' ' + s.naam + '</div>' +
-      (rijen.length ? '<div class="game-list">' + rijen.map(function(c){
-        return '<a class="game-card" href="' + s.pagina + '?archief=' + encodeURIComponent(c.id) + '&v=' + VERSIE + '">' +
-          '<div class="game-icon">🏆</div><div class="game-info"><div class="game-name">' + esc(c.label) + '</div>' +
-          '<div class="game-sub">' + (c.players||[]).map(esc).join(', ') + (c.gearchiveerd_op ? ' · bewaard op ' + datumNL(c.gearchiveerd_op) : '') + '</div></div>' +
-          '<span class="game-arrow">›</span></a>';
-      }).join('') + '</div>' : '<div class="leeg">Nog niets bewaard</div>');
-  }).join('');
-  document.getElementById('lijst').innerHTML = totaal ? html : '<div class="status">Nog geen bewaarde competities.<br>Kies in een spel bij "Verwijder competitie" voor Bewaren.</div>';
+  SPELLEN.forEach(function(s,i){
+    // nieuwste bovenaan, oudste onderaan (op datum van bewaren, daarna op aanmaak-id)
+    DATA[s.key] = res[i].data.sort(function(a,b){ return (b.gearchiveerd_op||'').localeCompare(a.gearchiveerd_op||'') || String(b.id).localeCompare(String(a.id), undefined, {numeric:true}); });
+  });
+  var spel = (new URLSearchParams(location.search)).get('spel');
+  if (spel && DATA[spel]) toonSpel(spel); else toonSpellen();
+}
+
+function toonSpellen(){
+  zetUrl(null);
+  document.getElementById('intro').textContent = 'Kies een spel om de bewaarde competities te zien.';
+  document.getElementById('lijst').innerHTML = '<div class="game-list">' + SPELLEN.map(function(s){
+    var n = DATA[s.key].length;
+    return '<a class="game-card" href="#" onclick="toonSpel(\'' + s.key + '\');return false;">' + s.icoon +
+      '<div class="game-info"><div class="game-name">' + s.naam + '</div><div class="game-sub">' + (n ? n + ' bewaarde competitie' + (n===1?'':'s') : 'Nog niets bewaard') + '</div></div>' +
+      '<span class="game-arrow">›</span></a>';
+  }).join('') + '</div>';
+  window.scrollTo(0,0);
+}
+
+function toonSpel(key){
+  var s = SPELLEN.find(function(x){return x.key===key;}), lijst = DATA[key];
+  zetUrl(key);
+  document.getElementById('intro').textContent = s.naam + ' — tik op een competitie voor het podium, de eindstand en alle potjes.';
+  document.getElementById('lijst').innerHTML = '<button class="terug-knop" onclick="toonSpellen()">‹ Alle spellen</button>' +
+    (lijst.length ? '<div class="arch-lijst">' + lijst.map(function(c){
+      return '<a class="arch-rij" href="' + key + '.html?archief=' + encodeURIComponent(c.id) + '&v=' + VERSIE + '">' +
+        '<div style="font-size:20px">🏆</div><div style="flex:1;min-width:0"><div class="arch-naam">' + esc(c.label) + '</div>' +
+        '<div class="arch-sub">' + (c.players||[]).map(esc).join(', ') + '</div></div>' +
+        '<div class="arch-datum">' + (c.gearchiveerd_op ? datumNL(c.gearchiveerd_op) : '') + '</div><span class="game-arrow">›</span></a>';
+    }).join('') + '</div>' : '<div class="status">Nog geen bewaarde ' + s.naam + '-competities.<br>Kies in het spel bij "Verwijder competitie" voor Bewaren.</div>');
+  window.scrollTo(0,0);
 }
 laad();
 </script>

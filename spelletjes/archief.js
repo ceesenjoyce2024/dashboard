@@ -15,7 +15,7 @@
   // Gezamenlijk archief: spelletjes/archief.html. ?archief=<id> opent een bewaarde competitie direct.
   var ARCHIEF_URL = 'archief.html';
   var vanUrl = (new URLSearchParams(location.search)).get('archief');
-  function naarArchief() { location.href = ARCHIEF_URL + (location.search.match(/[?&]v=[^&]*/) ? '?' + location.search.match(/v=[^&]*/)[0] : ''); }
+  function naarArchief() { var spel = location.pathname.split('/').pop().replace('.html', ''); var m = location.search.match(/v=[^&]*/); location.href = ARCHIEF_URL + '?spel=' + spel + (m ? '&' + m[0] : ''); }
   function urlOpschonen() { if (vanUrl) { vanUrl = null; var u = new URL(location.href); u.searchParams.delete('archief'); history.replaceState(null, '', u.pathname + u.search); } }
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
