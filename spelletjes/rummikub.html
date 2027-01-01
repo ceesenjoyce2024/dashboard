@@ -77,6 +77,34 @@
   .del-comp-btn:hover { background: var(--red-light); color: var(--red); }
   .tab-add { padding: 8px 10px; font-size: 18px; color: var(--text-muted); border: none; background: none; cursor: pointer; flex-shrink: 0; line-height: 1; margin-left: 2px; }
   .tab-add:hover { color: var(--accent-mid); }
+  /* keuze verwijderen/bewaren */
+  .keuze-btn { display: block; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px; border-radius: var(--radius); border: 1px solid var(--sand-dark); background: var(--sand-light); color: var(--text); cursor: pointer; font-family: inherit; }
+  .keuze-btn b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .keuze-btn span { font-size: 12px; color: var(--text-muted); }
+  .keuze-btn.rood b { color: var(--red); }
+  /* bewaarde potjes */
+  .bewaard-wrap summary { list-style: none; cursor: pointer; }
+  .bewaard-wrap summary::-webkit-details-marker { display: none; }
+  .bewaard-wrap summary .pijl { transition: transform .2s; display: inline-block; }
+  .bewaard-wrap[open] summary .pijl { transform: rotate(90deg); }
+  tr.bewaard-rij { cursor: pointer; }
+  tr.bewaard-rij:hover td { background: var(--sand-light); }
+  /* podium */
+  .pod-datum { text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 0 auto 10px; max-width: 340px; }
+  .pod-kol { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .pod-fig { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 6px; box-shadow: 0 3px 8px rgba(0,0,0,.18); }
+  .pod-kol.p1 .pod-fig { width: 58px; height: 58px; font-size: 30px; animation: springen 1.6s ease-in-out infinite; }
+  @keyframes springen { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .pod-naam { font-size: 14px; font-weight: 700; text-align: center; line-height: 1.2; word-break: break-word; }
+  .pod-score { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .pod-blok { width: 100%; border-radius: 8px 8px 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; font-family: 'Playfair Display', Georgia, serif; font-size: 30px; font-weight: 700; color: rgba(0,0,0,.55); }
+  .p1 .pod-fig, .p1 .pod-blok { background: linear-gradient(180deg,#f4d66a,#d4a82a); }
+  .p2 .pod-fig, .p2 .pod-blok { background: linear-gradient(180deg,#e6e8ec,#aeb3bb); }
+  .p3 .pod-fig, .p3 .pod-blok { background: linear-gradient(180deg,#e7a86a,#b87333); }
+  .p1 .pod-blok { height: 120px; } .p2 .pod-blok { height: 88px; } .p3 .pod-blok { height: 62px; }
+  .pod-vloer { height: 6px; max-width: 340px; margin: 0 auto 14px; border-radius: 3px; background: var(--sand-dark); }
+  .pod-rest { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 12px; }
   .modal-bg { display: none; position: fixed; inset: 0; background: rgba(60,58,30,0.45); z-index: 100; align-items: center; justify-content: center; padding: 1rem; }
   .modal-bg.open { display: flex; }
   .modal { background: var(--card-bg); border-radius: var(--radius-lg); padding: 1.5rem; width: 100%; max-width: 400px; border: 1px solid var(--sand-dark); }
@@ -140,6 +168,26 @@
     </div>
   </div>
 </div>
+<div class="modal-bg" id="keuzeBg" onclick="if(event.target===this)sluitKeuze()">
+  <div class="modal">
+    <h2>Potje weghalen</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin:-4px 0 14px" id="keuzeInfo"></p>
+    <button class="keuze-btn" onclick="bewaarGame()"><b>📦 Bewaren</b><span>Telt niet meer mee in de stand, maar blijft terug te kijken onder "Bewaarde potjes".</span></button>
+    <button class="keuze-btn rood" onclick="echtVerwijderen(keuzeKey)"><b>🗑️ Definitief verwijderen</b><span>Het potje is daarna helemaal weg.</span></button>
+    <div class="modal-actions"><button class="btn-cancel" onclick="sluitKeuze()">Annuleren</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="podBg" onclick="if(event.target===this)sluitPodium()">
+  <div class="modal">
+    <h2 style="text-align:center">🏆 Top 3</h2>
+    <div id="podInhoud"></div>
+    <div class="modal-actions" style="flex-wrap:wrap">
+      <button class="btn-cancel" onclick="terugzetten()">↩︎ Terug in de stand</button>
+      <button class="btn-cancel" style="color:var(--red)" onclick="echtVerwijderen(podKey)">🗑️ Verwijderen</button>
+      <button class="btn-create" style="flex-basis:100%" onclick="sluitPodium()">Sluiten</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="scoreverloop.js"></script>
@@ -147,8 +195,8 @@
 var sbClient = window.supabase.createClient('https://hvpooifxqhovskwgzpbr.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2cG9vaWZ4cWhvdnNrd2d6cGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzQ1MzQsImV4cCI6MjA5NzAxMDUzNH0.zM3vFf6RB7uE4QoLP2uYdPe2AMI9NPJPFWqxQ_M2A3g');
 var COMPS=[]; var modalPlayers=[];
 async function laadComps(){var res=await sbClient.from('rummikub_comps').select('*').order('volgorde').order('id');if(res.error){console.error(res.error);document.getElementById('mainContent').innerHTML='<div class="empty">Laden mislukt</div>';return;}COMPS=res.data.map(function(r){return{id:r.id,label:r.label,players:r.players};});if(!COMPS.find(function(c){return c.id===activeComp;}))activeComp=COMPS.length?COMPS[0].id:null;renderTabs();if(activeComp)laadGames(activeComp);else document.getElementById('mainContent').innerHTML='<div class="empty">Nog geen competities. Maak er een aan met de ＋ knop.</div>';}
-var MEDALS=['🥇','🥈','🥉',''];var activeComp='comp1';var gamesCache={};var toastTimer;
-async function laadGames(compId){document.getElementById('mainContent').innerHTML='<div class="loading">Laden…</div>';var res=await sbClient.from('rummikub').select('*').eq('comp_id',compId);if(res.error){console.error(res.error);return;}var games=res.data.map(function(r){return{key:r.id,d:r.datum,s:r.scores};});games.sort(function(a,b){var pa=a.d.split('-').reverse().join('');var pb=b.d.split('-').reverse().join('');return pa.localeCompare(pb);});gamesCache[compId]=games;renderAll(compId,games);}
+var MEDALS=['🥇','🥈','🥉',''];var bewaardCache={};var activeComp='comp1';var gamesCache={};var toastTimer;
+async function laadGames(compId){document.getElementById('mainContent').innerHTML='<div class="loading">Laden…</div>';var res=await sbClient.from('rummikub').select('*').eq('comp_id',compId);if(res.error){console.error(res.error);return;}var alle=res.data.map(function(r){return{key:r.id,d:r.datum,s:r.scores,b:!!r.bewaard};});var srt=function(a,b){var pa=a.d.split('-').reverse().join('');var pb=b.d.split('-').reverse().join('');return pa.localeCompare(pb);};bewaardCache[compId]=alle.filter(function(g){return g.b;}).sort(srt);var games=alle.filter(function(g){return !g.b;});games.sort(function(a,b){var pa=a.d.split('-').reverse().join('');var pb=b.d.split('-').reverse().join('');return pa.localeCompare(pb);});gamesCache[compId]=games;renderAll(compId,games);}
 function renderTabs(){document.getElementById('tabBar').innerHTML=COMPS.map(function(c){return'<button class="tab'+(c.id===activeComp?' active':'')+'\" onclick="switchComp(\''+c.id+'\')">'+c.label+'</button>';}).join('')+'<button class="tab-add" onclick="openModal()" title="Nieuwe competitie">＋</button>';}
 function switchComp(id){activeComp=id;renderTabs();laadGames(id);}
 function getWinner(scores){/* alle spelers met de beste score (gelijkspel = allemaal winnaar) */var best=Infinity,w=[];Object.keys(scores).forEach(function(p){var v=scores[p];if(typeof v!=='number')return;if(v<best){best=v;w=[p];}else if(v===best)w.push(p);});return w;}
@@ -159,9 +207,31 @@ var scoreInputs=players.map(function(p){return'<div class="score-row"><span clas
 var formHTML='<div class="card"><div class="card-head"><span class="card-title">Potje toevoegen</span></div><div class="card-body"><div class="form-grid"><div class="form-row"><label>Datum</label><input type="date" id="new_date" value="'+todayVal+'"></div><div class="score-inputs">'+scoreInputs+'</div><p class="hint">Vul de resterende punten in hand in. Laagste score = winnaar.</p><button class="btn-save" onclick="saveGame(\''+compId+'\')">Potje opslaan</button></div></div></div>';
 var revGames=[].concat(games).reverse();var tableRows=revGames.map(function(g){var sc=g.s||{};var winner=getWinner(sc);return'<tr><td class="date-cell">'+g.d+'</td>'+players.map(function(p){return'<td class="score-cell'+(winner.indexOf(p)>=0?' winner':'')+'">'+(p in sc?sc[p]:'—')+'</td>';}).join('')+'<td><button class="del-btn" onclick="deleteGame(\''+compId+'\',\''+g.key+'\')">✕</button></td></tr>';}).join('');
 var tableHTML='<div class="card"><div class="card-head"><span class="card-title">Alle potjes</span></div><div class="games-wrap"><table><thead><tr><th>Datum</th>'+players.map(function(p){return'<th class="num">'+p+'</th>';}).join('')+'<th></th></tr></thead><tbody>'+(tableRows||'<tr><td colspan="'+(players.length+2)+'" class="empty">Nog geen potjes</td></tr>')+'</tbody></table></div></div>';
-document.getElementById('mainContent').innerHTML=standHTML+formHTML+tableHTML;}
+document.getElementById('mainContent').innerHTML=standHTML+formHTML+tableHTML+bewaardHTML(compId,players);}
 async function saveGame(compId){var comp=COMPS.find(function(c){return c.id===compId;});var dateInput=document.getElementById('new_date').value;if(!dateInput){showToast('Kies een datum');return;}var parts=dateInput.split('-');var dateStr=parts[2]+'-'+parts[1]+'-'+parts[0];var scores={};comp.players.forEach(function(p){scores[p]=parseInt(document.getElementById('sc_'+p).value)||0;});var newId=String(Date.now())+Math.random().toString(36).substr(2,5);var res=await sbClient.from('rummikub').insert({id:newId,comp_id:compId,datum:dateStr,scores:scores});if(res.error){showToast('Fout bij opslaan');console.error(res.error);return;}showToast('Potje opgeslagen ✓');comp.players.forEach(function(p){document.getElementById('sc_'+p).value=0;});laadGames(compId);}
-async function deleteGame(compId,key){if(!confirm('Potje verwijderen?'))return;var res=await sbClient.from('rummikub').delete().eq('id',key);if(res.error){showToast('Fout bij verwijderen');return;}showToast('Potje verwijderd');laadGames(compId);}
+var keuzeKey=null,podKey=null;
+function zoekGame(key){var a=(gamesCache[activeComp]||[]).concat(bewaardCache[activeComp]||[]);return a.find(function(g){return g.key===key;});}
+function scoreTekst(sc){return Object.keys(sc||{}).map(function(p){return p+' '+sc[p];}).join(' · ');}
+function deleteGame(compId,key){keuzeKey=key;var g=zoekGame(key);document.getElementById('keuzeInfo').textContent=g?g.d+' — '+scoreTekst(g.s):'';document.getElementById('keuzeBg').classList.add('open');}
+function sluitKeuze(){document.getElementById('keuzeBg').classList.remove('open');keuzeKey=null;}
+async function bewaarGame(){var key=keuzeKey;var res=await sbClient.from('rummikub').update({bewaard:true}).eq('id',key);if(res.error){console.error(res.error);showToast('Fout bij bewaren');return;}sluitKeuze();showToast('Potje bewaard 📦');laadGames(activeComp);}
+async function echtVerwijderen(key){if(!key)return;if(!confirm('Dit potje definitief verwijderen?'))return;var res=await sbClient.from('rummikub').delete().eq('id',key);if(res.error){console.error(res.error);showToast('Fout bij verwijderen');return;}sluitKeuze();sluitPodium();showToast('Potje verwijderd');laadGames(activeComp);}
+async function terugzetten(){var key=podKey;var res=await sbClient.from('rummikub').update({bewaard:false}).eq('id',key);if(res.error){console.error(res.error);showToast('Fout bij terugzetten');return;}sluitPodium();showToast('Potje telt weer mee ✓');laadGames(activeComp);}
+function bewaardHTML(compId,players){var lijst=[].concat(bewaardCache[compId]||[]).reverse();if(!lijst.length)return'';
+var rijen=lijst.map(function(g){var sc=g.s||{};var w=getWinner(sc);return'<tr class="bewaard-rij" onclick="openPodium(\''+g.key+'\')"><td class="date-cell">'+g.d+'</td>'+players.map(function(p){return'<td class="score-cell'+(w.indexOf(p)>=0?' winner':'')+'">'+(p in sc?sc[p]:'—')+'</td>';}).join('')+'<td style="color:var(--text-muted)">🏆</td></tr>';}).join('');
+return'<details class="card bewaard-wrap"><summary class="card-head"><span class="card-title"><span class="pijl">▸</span> Bewaarde potjes ('+lijst.length+')</span><span style="font-size:12px;color:var(--text-muted)">tik op een potje</span></summary><div class="games-wrap"><table><thead><tr><th>Datum</th>'+players.map(function(p){return'<th class="num">'+p+'</th>';}).join('')+'<th></th></tr></thead><tbody>'+rijen+'</tbody></table></div></details>';}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function openPodium(key){var g=zoekGame(key);if(!g)return;podKey=key;var sc=g.s||{};
+ // groepeer op score (laagste = 1e); gelijke score = zelfde plek
+ var scores=Object.keys(sc).filter(function(p){return typeof sc[p]==='number';}).map(function(p){return sc[p];});
+ var uniek=scores.filter(function(v,i){return scores.indexOf(v)===i;}).sort(function(a,b){return a-b;});
+ var plek=uniek.map(function(v){return{score:v,namen:Object.keys(sc).filter(function(p){return sc[p]===v;})};});
+ var fig=['🏆','🥈','🥉'];
+ var kol=function(i){var pl=plek[i];if(!pl)return'<div class="pod-kol"></div>';return'<div class="pod-kol p'+(i+1)+'"><div class="pod-fig">'+fig[i]+'</div><div class="pod-naam">'+pl.namen.map(esc).join(' &amp; ')+'</div><div class="pod-score">'+pl.score+' punten</div><div class="pod-blok">'+(i+1)+'</div></div>';};
+ var rest=plek.slice(3).map(function(pl,i){return(i+4)+'. '+pl.namen.map(esc).join(' & ')+' ('+pl.score+')';}).join(' · ');
+ document.getElementById('podInhoud').innerHTML='<div class="pod-datum">Potje van '+g.d+'</div><div class="podium">'+kol(1)+kol(0)+kol(2)+'</div><div class="pod-vloer"></div>'+(rest?'<div class="pod-rest">'+rest+'</div>':'');
+ document.getElementById('podBg').classList.add('open');}
+function sluitPodium(){document.getElementById('podBg').classList.remove('open');podKey=null;}
 function showToast(msg){var el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('show');},2500);}
 ScoreVerloop.init({titel:function(){return window.__svLabel||'';},lagerIsBeter:true,punten:function(g,p){var v=(g.s||{})[p];return typeof v==='number'?v:0;}});
 var _svRender=renderAll;renderAll=function(id,g){var c=COMPS.find(function(x){return x.id===id;});window.__svLabel=c?c.label:'';ScoreVerloop.zet(c?c.players:[],g);_svRender(id,g);};
