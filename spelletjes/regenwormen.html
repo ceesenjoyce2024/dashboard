@@ -138,10 +138,11 @@
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="scoreverloop.js"></script>
+<script src="archief.js?v=2027-01-01c"></script>
 <script>
 var sbClient = window.supabase.createClient('https://hvpooifxqhovskwgzpbr.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2cG9vaWZ4cWhvdnNrd2d6cGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzQ1MzQsImV4cCI6MjA5NzAxMDUzNH0.zM3vFf6RB7uE4QoLP2uYdPe2AMI9NPJPFWqxQ_M2A3g');
 var MEDALS=['🥇','🥈','🥉',''];var comps=[];var activeCompId=null;var modalPlayers=[];var toastTimer;
-async function laadComps(){var res=await sbClient.from('regenwormen_comps').select('*').order('label');if(res.error){console.error(res.error);return;}comps=res.data.map(function(r){return{id:r.id,label:r.label,players:r.players};});if(!activeCompId||!comps.find(function(c){return c.id===activeCompId;})){activeCompId=comps.length?comps[0].id:null;}renderTabs();if(activeCompId)laadGames(activeCompId);else document.getElementById('mainContent').innerHTML='<div class="empty">Nog geen competities. Maak er een aan met de + knop.</div>';}
+async function laadComps(){var res=await sbClient.from('regenwormen_comps').select('*').order('label');if(res.error){console.error(res.error);return;}comps=Archief.zet(res.data.map(function(r){return{id:r.id,label:r.label,players:r.players,arch:!!r.gearchiveerd,archOp:r.gearchiveerd_op};}));if(!activeCompId||!comps.find(function(c){return c.id===activeCompId;})){activeCompId=comps.length?comps[0].id:null;}renderTabs();if(activeCompId)laadGames(activeCompId);else document.getElementById('mainContent').innerHTML='<div class="empty">Nog geen competities. Maak er een aan met de + knop.</div>';}
 async function laadGames(compId){document.getElementById('mainContent').innerHTML='<div class="loading">Laden…</div>';var res=await sbClient.from('regenwormen_games').select('*').eq('comp_id',compId);if(res.error){console.error(res.error);return;}var games=res.data.map(function(r){return{key:r.id,d:r.datum,s:r.scores};});games.sort(function(a,b){return a.d.split('-').reverse().join('').localeCompare(b.d.split('-').reverse().join(''));});renderAll(compId,games);}
 function renderTabs(){document.getElementById('tabBar').innerHTML=comps.map(function(c){return'<button class="tab'+(c.id===activeCompId?' active':'')+'\" onclick="switchComp(\''+c.id+'\')">'+c.label+'</button>';}).join('')+'<button class="tab-add" onclick="openModal()" title="Nieuwe competitie">＋</button>';}
 function switchComp(id){activeCompId=id;renderTabs();laadGames(id);}
@@ -167,6 +168,7 @@ function showToast(msg){var el=document.getElementById('toast');el.textContent=m
 ScoreVerloop.init({titel:function(){return window.__svLabel||'';},lagerIsBeter:false,punten:function(g,p){var v=(g.s||{})[p];return typeof v==='number'?v:0;}});
 var _svRender=renderAll;renderAll=function(id,g){var c=comps.find(function(x){return x.id===id;});window.__svLabel=c?c.label:'';ScoreVerloop.zet(c?c.players:[],g);_svRender(id,g);};
 laadComps();
+Archief.init({compsTabel:'regenwormen_comps',waarde:'total',eenheid:'pts'});
 </script>
 </body>
 </html>

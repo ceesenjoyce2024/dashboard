@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Champions League — Archief</title>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/theme.js" defer></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sand: #e8e4d9; --sand-light: #f2efe6; --sand-dark: #d8d4c6;
+    --olive: #5c5a2e; --olive-mid: #7a7838; --olive-light: #c8c89a;
+    --text: #3d3b1e; --text-muted: #7a7860; --card-bg: #f7f4ec;
+    --radius: 10px; --radius-lg: 14px;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--sand); color: var(--text); min-height: 100vh; }
+  header { background: var(--olive); color: var(--sand-light); padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+  .back-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: var(--sand-light); padding: 6px 12px; border-radius: 7px; font-size: 13px; text-decoration: none; white-space: nowrap; }
+  .back-btn:hover { background: rgba(255,255,255,0.25); }
+  header h1 { font-family: var(--serif); font-size: 19px; font-weight: 600; }
+  .trophy { font-size: 22px; }
+  main { max-width: 500px; margin: 0 auto; padding: 28px 16px; }
+  .intro { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; }
+  .game-list { display: flex; flex-direction: column; gap: 12px; }
+  .game-card { background: var(--card-bg); border: 1px solid var(--sand-dark); border-radius: var(--radius-lg); padding: 18px 20px; display: flex; align-items: center; gap: 16px; cursor: pointer; text-decoration: none; color: var(--text); transition: border-color 0.15s, background 0.15s; }
+  .game-card:hover { border-color: var(--olive-light); background: #edeade; }
+  .game-icon { font-size: 28px; width: 44px; text-align: center; flex-shrink: 0; }
+  .tile-wrap { width: 44px; height: 44px; flex-shrink: 0; }
+  .tile-img-crop { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; display: block; }
+  .game-info { flex: 1; }
+  .game-name { font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--olive); margin-bottom: 2px; }
+  .game-sub { font-size: 13px; color: var(--text-muted); }
+  .game-arrow { font-size: 18px; color: var(--olive-light); flex-shrink: 0; }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sand: #1e1c14; --sand-light: #2a2720; --sand-dark: #3a3728;
+      --olive: #c8c89a; --olive-mid: #a8a870; --olive-light: #6a6840;
+      --text: #e8e4d9; --text-muted: #a8a488; --card-bg: #252318;
+      --gold: #c8a040; --red-light: #2a1818; --red: #e06060;
+    }
+  }
+
+  .arch-knop { margin-left: auto; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: var(--sand-light); padding: 6px 12px; border-radius: 7px; font-size: 13px; text-decoration: none; white-space: nowrap; }
+  .spel-kop { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--olive); margin: 22px 0 10px; }
+  .spel-kop:first-child { margin-top: 0; }
+  .spel-kop img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; }
+  .leeg { font-size: 13px; color: var(--text-muted); padding: 2px 0 4px 36px; }
+  .status { font-size: 14px; color: var(--text-muted); text-align: center; padding: 30px 0; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/auth-guard.js" data-access="familie"></script>
+</head>
+<body>
+<header>
+  <a href="index.html?v=2027-01-01c" class="back-btn">‹ Spelletjes</a>
+  <span class="trophy">🗄️</span>
+  <h1>Archief</h1>
+</header>
+<main>
+  <p class="intro">Bewaarde competities van alle spellen. Tik op een competitie voor het podium, de eindstand en alle potjes.</p>
+  <div id="lijst"><div class="status">Laden…</div></div>
+</main>
+<script>
+var sbClient = window.supabase.createClient('https://hvpooifxqhovskwgzpbr.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2cG9vaWZ4cWhvdnNrd2d6cGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzQ1MzQsImV4cCI6MjA5NzAxMDUzNH0.zM3vFf6RB7uE4QoLP2uYdPe2AMI9NPJPFWqxQ_M2A3g');
+var VERSIE = '2027-01-01c';
+var SPELLEN = [
+  { naam: 'Rummikub',    tabel: 'rummikub_comps',    pagina: 'rummikub.html',    icoon: '<img src="rummikub-joker.png" alt="">' },
+  { naam: 'Beverbende',  tabel: 'beverbende_comps',  pagina: 'beverbende.html',  icoon: '🦫' },
+  { naam: 'Regenwormen', tabel: 'regenwormen_comps', pagina: 'regenwormen.html', icoon: '🪱' },
+  { naam: 'Bananas',     tabel: 'bananas_comps',     pagina: 'bananas.html',     icoon: '🍌' }
+];
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function datumNL(iso){if(!iso)return'';var p=iso.split('-');return p[2]+'-'+p[1]+'-'+p[0];}
+async function laad(){
+  var res = await Promise.all(SPELLEN.map(function(s){ return sbClient.from(s.tabel).select('id,label,players,gearchiveerd_op').eq('gearchiveerd', true).order('gearchiveerd_op', {ascending:false}); }));
+  if (res.some(function(r){return r.error;})) { res.forEach(function(r){if(r.error)console.error(r.error);}); document.getElementById('lijst').innerHTML='<div class="status">Laden mislukt</div>'; return; }
+  var totaal = 0;
+  var html = SPELLEN.map(function(s, i){
+    var rijen = res[i].data; totaal += rijen.length;
+    return '<div class="spel-kop">' + s.icoon + ' ' + s.naam + '</div>' +
+      (rijen.length ? '<div class="game-list">' + rijen.map(function(c){
+        return '<a class="game-card" href="' + s.pagina + '?archief=' + encodeURIComponent(c.id) + '&v=' + VERSIE + '">' +
+          '<div class="game-icon">🏆</div><div class="game-info"><div class="game-name">' + esc(c.label) + '</div>' +
+          '<div class="game-sub">' + (c.players||[]).map(esc).join(', ') + (c.gearchiveerd_op ? ' · bewaard op ' + datumNL(c.gearchiveerd_op) : '') + '</div></div>' +
+          '<span class="game-arrow">›</span></a>';
+      }).join('') + '</div>' : '<div class="leeg">Nog niets bewaard</div>');
+  }).join('');
+  document.getElementById('lijst').innerHTML = totaal ? html : '<div class="status">Nog geen bewaarde competities.<br>Kies in een spel bij "Verwijder competitie" voor Bewaren.</div>';
+}
+laad();
+</script>
+</body>
+</html>

@@ -142,6 +142,7 @@
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="scoreverloop.js"></script>
+<script src="archief.js?v=2027-01-01c"></script>
 <script>
 var sbClient = window.supabase.createClient(
   'https://hvpooifxqhovskwgzpbr.supabase.co',
@@ -153,7 +154,7 @@ var comps=[]; var activeCompId=null; var modalPlayers=[]; var toastTimer;
 async function laadComps() {
   var res = await sbClient.from('beverbende_comps').select('*').order('label');
   if (res.error) { console.error(res.error); return; }
-  comps = res.data.map(function(r){ return {id:r.id,label:r.label,players:r.players}; });
+  comps=Archief.zet(res.data.map(function(r){return{id:r.id,label:r.label,players:r.players,arch:!!r.gearchiveerd,archOp:r.gearchiveerd_op};}));
   if (!activeCompId || !comps.find(function(c){return c.id===activeCompId;})) {
     activeCompId = comps.length ? comps[0].id : null;
   }
@@ -351,6 +352,7 @@ function showToast(msg) {
 ScoreVerloop.init({titel:function(){return window.__svLabel||'';},lagerIsBeter:true,punten:function(g,p){var v=(g.s||{})[p];return typeof v==='number'?v:0;}});
 var _svRender=renderAll;renderAll=function(id,g){var c=comps.find(function(x){return x.id===id;});window.__svLabel=c?c.label:'';ScoreVerloop.zet(c?c.players:[],g);_svRender(id,g);};
 laadComps();
+Archief.init({compsTabel:'beverbende_comps',waarde:'total',eenheid:'pts'});
 </script>
 </body>
 </html>
